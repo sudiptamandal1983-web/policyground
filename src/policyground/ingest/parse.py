@@ -64,6 +64,10 @@ _NOISE = [
 ]
 _ARTICLE = re.compile(r"^Article\s+(\d+)([a-z]?)$")
 _NUMBERED = re.compile(r"^(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\.?\s+([A-Z][^\n]{2,150})$")
+# Annex headings. Legal acts print "ANNEX I" in capitals on its own line (cross-references are
+# "Annex I" in running text). EBA guidelines print "Annex 1 – Title" with a dash and a title.
+_ANNEX_LEGAL = re.compile(r"^ANNEX\s+([IVX]+)$")
+_ANNEX_GUIDE = re.compile(r"^Annex\s+(\d+)\s*[–—-]\s*(\S.{2,150})$")
 _TOC_LINE = re.compile(r"(\.{4,}|\s\d{1,3})$")  # dot leaders or a trailing page number
 
 
@@ -81,6 +85,7 @@ def _is_title(line: str) -> bool:
 def split_articles(lines: list[str]) -> str:
     """'Article N' on its own line, followed by its title, becomes '## Article N Title'.
 
+    'ANNEX I' (capitals, on its own line) after the articles starts an annex section.
     Two checks keep cross-references out ("... as referred to in" / "Article 5" / "(1) ..."
     wrapped onto their own line, or recitals that mention an article):
     - numbering must run in sequence from Article 1 (or repeat the number with a letter, e.g. 8a);
@@ -100,6 +105,12 @@ def split_articles(lines: list[str]) -> str:
                 out.append(f"\n## Article {num}{suffix} {title}")
                 i += 2
                 continue
+        a = _ANNEX_LEGAL.match(lines[i])
+        if a and last > 0:
+            title = lines[i + 1] if i + 1 < len(lines) and _is_title(lines[i + 1]) else ""
+            out.append(f"\n## Annex {a.group(1)} {title}".rstrip())
+            i += 2 if title else 1
+            continue
         out.append(lines[i])
         i += 1
     return "\n".join(out)
@@ -108,14 +119,20 @@ def split_articles(lines: list[str]) -> str:
 def split_numbered(lines: list[str]) -> str:
     """'5.2 Assessment of ...' headings become '## 5.2 Assessment of ...'.
 
-    The table of contents repeats every heading, so only the last occurrence of each number
-    is kept, and lines with dot leaders or a trailing page number are ignored.
+    'Annex 1 – Title' lines become sections too, so annex content is not merged into the last
+    numbered section. The table of contents repeats every heading, so only the last occurrence
+    of each number is kept, and lines with dot leaders or a trailing page number are ignored.
     """
     last_pos: dict[str, int] = {}
     for i, ln in enumerate(lines):
+        if _TOC_LINE.search(ln):
+            continue
         m = _NUMBERED.match(ln)
-        if m and not _TOC_LINE.search(ln):
+        if m:
             last_pos[m.group(1)] = i
+        a = _ANNEX_GUIDE.match(ln)
+        if a:
+            last_pos[f"annex-{a.group(1)}"] = i
     heads = set(last_pos.values())
     return "\n".join(f"\n## {ln}" if i in heads else ln for i, ln in enumerate(lines))
 

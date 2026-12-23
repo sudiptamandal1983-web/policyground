@@ -132,3 +132,30 @@ def test_real_corpus_sidecars_are_valid():
     assert old.family_id == new.family_id
     assert old.effective_to < new.effective_from          # no overlap, no gap of more than a day
     assert (new.effective_from - old.effective_to).days == 1
+
+
+def test_annexes_get_their_own_sections():
+    legal = clean_lines("""Article 1
+Subject matter
+Text with a reference to Annex I in running text.
+ANNEX I
+STANDARD EUROPEAN CONSUMER CREDIT INFORMATION
+1. Identity of the creditor.
+""")
+    heads = [ln for ln in split_articles(legal).splitlines() if ln.startswith("## ")]
+    assert heads == ["## Article 1 Subject matter", "## Annex I STANDARD EUROPEAN CONSUMER CREDIT INFORMATION"]
+
+    guide = clean_lines("""Contents
+8.5.1 Follow-up and escalation process on triggered EWIs 40
+Annex 1 – Information and data for creditworthiness assessment 44
+8.5.1 Follow-up and escalation process on triggered EWIs
+120. Institutions should escalate. See Annex 2 for metrics.
+Annex 1 – Information and data for creditworthiness assessment
+1. Purpose of the loan.
+Annex 2 – Metrics for monitoring
+1. Days past due.
+""")
+    heads = [ln for ln in split_numbered(guide).splitlines() if ln.startswith("## ")]
+    assert heads == ["## 8.5.1 Follow-up and escalation process on triggered EWIs",
+                     "## Annex 1 – Information and data for creditworthiness assessment",
+                     "## Annex 2 – Metrics for monitoring"]
