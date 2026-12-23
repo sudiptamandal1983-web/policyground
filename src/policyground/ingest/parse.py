@@ -3,6 +3,10 @@
 Supported inputs:
 - Markdown with a YAML front-matter block (metadata) and '#'/'##' headings.
 - PDF with a sidecar '<name>.meta.yaml' file holding the same metadata.
+  The optional sidecar key `split_by` sets how the PDF text is turned into sections:
+    article  - EU legal acts: one section per "Article N" heading (recitals become the preamble)
+    numbered - guidelines with numbered subsections such as "5.2 Assessment of ..."
+    page     - default: one section per page
   (Phase 2: swap pypdf for Azure Document Intelligence for tables and layout.)
 
 Documents without effective dates are rejected: version-aware retrieval depends on them.
@@ -10,6 +14,7 @@ Documents without effective dates are rejected: version-aware retrieval depends 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -50,6 +55,71 @@ def load_markdown(path: Path) -> RawDocument:
     return RawDocument(meta=_build_meta(data, path), text=body, path=path)
 
 
+# Running headers and footers that pypdf returns as text on every page of an EU Official Journal PDF.
+_NOISE = [
+    re.compile(r"^.{0,40}Official Journal of the European Union.{0,40}$", re.IGNORECASE),
+    re.compile(r"^ELI:\s*http\S+(\s+\d+/\d+)?$"),
+    re.compile(r"^OJ L,\s*\d{1,2}\.\d{1,2}\.\d{4}(\s+EN)?$"),
+    re.compile(r"^(EN|\d+/\d+)$"),
+]
+_ARTICLE = re.compile(r"^Article\s+(\d+)([a-z]?)$")
+_NUMBERED = re.compile(r"^(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\.?\s+([A-Z][^\n]{2,150})$")
+_TOC_LINE = re.compile(r"(\.{4,}|\s\d{1,3})$")  # dot leaders or a trailing page number
+
+
+def clean_lines(text: str) -> list[str]:
+    """Strip page furniture (OJ headers, ELI footers, page counters) and blank lines."""
+    lines = [ln.strip() for ln in text.splitlines()]
+    return [ln for ln in lines if ln and not any(p.match(ln) for p in _NOISE)]
+
+
+def _is_title(line: str) -> bool:
+    """Article titles are short, capitalised and do not start like a paragraph ('1.', '(a)')."""
+    return 0 < len(line) <= 120 and line[0].isupper() and not _ARTICLE.match(line)
+
+
+def split_articles(lines: list[str]) -> str:
+    """'Article N' on its own line, followed by its title, becomes '## Article N Title'.
+
+    Two checks keep cross-references out ("... as referred to in" / "Article 5" / "(1) ..."
+    wrapped onto their own line, or recitals that mention an article):
+    - numbering must run in sequence from Article 1 (or repeat the number with a letter, e.g. 8a);
+    - the next line must look like a title.
+    """
+    out: list[str] = []
+    last = 0
+    i = 0
+    while i < len(lines):
+        m = _ARTICLE.match(lines[i])
+        if m:
+            num, suffix = int(m.group(1)), m.group(2)
+            in_sequence = num == last + 1 if not suffix else num == last
+            title = lines[i + 1] if i + 1 < len(lines) else ""
+            if in_sequence and _is_title(title):
+                last = num
+                out.append(f"\n## Article {num}{suffix} {title}")
+                i += 2
+                continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
+def split_numbered(lines: list[str]) -> str:
+    """'5.2 Assessment of ...' headings become '## 5.2 Assessment of ...'.
+
+    The table of contents repeats every heading, so only the last occurrence of each number
+    is kept, and lines with dot leaders or a trailing page number are ignored.
+    """
+    last_pos: dict[str, int] = {}
+    for i, ln in enumerate(lines):
+        m = _NUMBERED.match(ln)
+        if m and not _TOC_LINE.search(ln):
+            last_pos[m.group(1)] = i
+    heads = set(last_pos.values())
+    return "\n".join(f"\n## {ln}" if i in heads else ln for i, ln in enumerate(lines))
+
+
 def load_pdf(path: Path) -> RawDocument:
     from pypdf import PdfReader
 
@@ -57,8 +127,16 @@ def load_pdf(path: Path) -> RawDocument:
     if not meta_path.exists():
         raise IngestError(f"{path.name}: missing sidecar {meta_path.name}")
     data = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+    split_by = data.pop("split_by", "page")
     pages = [p.extract_text() or "" for p in PdfReader(str(path)).pages]
-    text = "\n\n".join(f"## Page {i + 1}\n{t}" for i, t in enumerate(pages))
+    if split_by == "article":
+        text = split_articles(clean_lines("\n".join(pages)))
+    elif split_by == "numbered":
+        text = split_numbered(clean_lines("\n".join(pages)))
+    elif split_by == "page":
+        text = "\n\n".join(f"## Page {i + 1}\n{t}" for i, t in enumerate(pages))
+    else:
+        raise IngestError(f"{meta_path.name}: unknown split_by '{split_by}'")
     return RawDocument(meta=_build_meta(data, path), text=text, path=path)
 
 

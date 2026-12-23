@@ -1,0 +1,22 @@
+# Directive 2008/48/EC on credit agreements for consumers (CCD1).
+# Download: https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32008L0048
+# Save as data/corpus_real/eu-ccd-2008.pdf
+#
+# effective_from: national measures apply from 11 June 2010 (Art. 27(1) as corrected by the
+#   corrigendum in OJ L 207, 11.8.2009). The original OJ text still says 12 May 2010.
+# effective_to: repealed by Directive (EU) 2023/2225 with effect from 20 November 2026 (Art. 47).
+#   Note: CCD1 keeps governing credit agreements concluded before that date, so "which version
+#   applies" depends on the contract date, not only the question date. See docs/learning-log.md.
+doc_id: eu-ccd@2008
+family_id: eu-ccd
+title: Directive 2008/48/EC on credit agreements for consumers
+version: 2008/48/EC
+effective_from: 2010-06-11
+effective_to: 2026-11-19
+authority: 1
+jurisdiction: EU
+language: en
+access_level: public
+synthetic: false
+source_url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32008L0048
+split_by: article

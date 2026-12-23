@@ -42,6 +42,7 @@ class Settings:
         e = os.environ.get
         return cls(
             mode=e("PG_MODE", "offline"),
+            corpus_dir=ROOT / e("PG_CORPUS_DIR", "data/corpus"),  # relative to the repo root
             top_k=int(e("PG_TOP_K", "8")),
             abstain_threshold=float(e("PG_ABSTAIN_THRESHOLD", "0.40")),
             azure_openai_endpoint=e("AZURE_OPENAI_ENDPOINT", ""),

@@ -1,0 +1,20 @@
+# EBA Guidelines on loan origination and monitoring (EBA/GL/2020/06), 29 May 2020.
+# Download: the "Guidelines on loan origination and monitoring" PDF from
+#   https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/credit-risk/guidelines-loan-origination-and-monitoring
+# Save as data/corpus_real/eba-gl-2020-06.pdf
+#
+# Apply from 30 June 2021 for new loans. Transitional: renegotiated existing loans from
+# 30 June 2022; monitoring data gaps for existing loans until 30 June 2024.
+# authority 2: EU supervisory guidelines (comply-or-explain) rank below binding EU law.
+doc_id: eba-lom@2020
+family_id: eba-loan-origination
+title: EBA Guidelines on loan origination and monitoring (EBA/GL/2020/06)
+version: EBA/GL/2020/06
+effective_from: 2021-06-30
+authority: 2
+jurisdiction: EU
+language: en
+access_level: public
+synthetic: false
+source_url: https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/credit-risk/guidelines-loan-origination-and-monitoring
+split_by: numbered

@@ -1,0 +1,18 @@
+# Directive (EU) 2023/2225 on credit agreements for consumers (CCD2), repealing 2008/48/EC.
+# Download: https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32023L2225
+# Save as data/corpus_real/eu-ccd-2023.pdf
+#
+# Entered into force 19 November 2023; Member States apply their national measures from
+# 20 November 2026 (Art. 48). effective_from uses the application date, not entry into force.
+doc_id: eu-ccd@2023
+family_id: eu-ccd
+title: Directive (EU) 2023/2225 on credit agreements for consumers
+version: 2023/2225
+effective_from: 2026-11-20
+authority: 1
+jurisdiction: EU
+language: en
+access_level: public
+synthetic: false
+source_url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023L2225
+split_by: article

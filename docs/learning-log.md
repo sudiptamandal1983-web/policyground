@@ -29,3 +29,9 @@ One entry per experiment. Keep it short and honest.
 ## 2026-12-23 · Abstention threshold
 **Result:** abstention F1 is 1.00 for thresholds 0.35–0.50; correctness drops above 0.50.
 **Decision:** 0.40, the middle of the plateau. With 23 questions, picking the edge would overfit. Re-tune on the larger golden set and per mode (Azure embeddings have a different similarity scale).
+
+## 2026-12-23 · Real documents: what the dates don't capture
+**Observation:** adding the two Consumer Credit Directives showed two things the synthetic set never had.
+1. The original 2008 text says Member States apply it "from 12 May 2010". A 2009 corrigendum changed that to 11 June 2010. The document itself is not a reliable source for its own effective date, so dates live in reviewed metadata, with the source of each date noted.
+2. CCD2 repeals CCD1 from 20 November 2026, but CCD1 keeps governing agreements that existed before then. "Which version applies" depends on the contract date, not only the date of the question.
+**Decision:** keep `as_of` = question date for now. Add golden questions that state a contract date, and measure how often the assistant cites the wrong directive for them before deciding whether to add a contract-date filter.

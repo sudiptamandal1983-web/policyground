@@ -1,6 +1,7 @@
 # Real regulatory sources to add in Phase 1 (download manually from the official site, add a
 # metadata sidecar `<file>.meta.yaml` with effective dates, and place in data/corpus/).
 # Check each document's licence and current status on the official page before use.
+# Done so far: CCD1, CCD2 and EBA/GL/2020/06 -> see data/corpus_real/ and docs/real-corpus.md
 - family_id: eu-ccd
   title: Consumer Credit Directive 2008/48/EC
   url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32008L0048

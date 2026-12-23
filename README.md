@@ -131,7 +131,8 @@ src/policyground/
   llm.py, embeddings.py  Azure OpenAI clients + deterministic fakes
   api.py       FastAPI service
   eval/        golden-set schema, metrics, statistics, runner, gate
-data/corpus/   documents with version metadata (synthetic ones labelled)
+data/corpus/   synthetic documents with version metadata (used by the CI gate)
+data/corpus_real/  real EU sources: CCD 2008, CCD 2023, EBA loan origination (see docs/real-corpus.md)
 data/golden/   golden evaluation set (JSONL)
 docs/          evaluation plan, architecture, ADRs, threat model, learning log
 infra/         Bicep
@@ -141,4 +142,4 @@ infra/         Bicep
 
 - Internal policy and loan cases are synthetic; real lender data would add noise this project does not capture.
 - The offline fake models make CI deterministic; they are not a stand-in for real model quality. Real numbers come from Azure runs and are reported separately.
-- Regulatory summaries in `data/corpus/` marked synthetic are not the real texts. Real regulation is downloaded from official sources (`scripts/sources.yaml`).
+- Regulatory summaries in `data/corpus/` marked synthetic are not the real texts. Real regulation is downloaded from official sources into `data/corpus_real/` (see `docs/real-corpus.md`).

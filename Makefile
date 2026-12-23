@@ -1,4 +1,4 @@
-.PHONY: install test eval compare sweep serve docker
+.PHONY: install test eval compare sweep serve docker preview
 
 install:
 	pip install -e ".[dev]"
@@ -22,3 +22,6 @@ serve:
 
 docker:
 	docker build -t policyground:dev . && docker run --rm -p 8000:8000 policyground:dev
+
+preview:
+	python scripts/preview_sections.py data/corpus_real
