@@ -47,3 +47,29 @@ def test_abstention_pr_counts(assistant):
     scores = [score_item(i, assistant.ask(i.question, as_of=i.as_of)) for i in items]
     p, r = abstention_pr(scores)
     assert 0 <= p <= 1 and 0 <= r <= 1
+
+
+def test_number_formats_match_in_must_include():
+    from policyground.eval.metrics import _norm
+
+    assert _norm("75,000") in _norm("more than EUR 75 000")
+    assert _norm("1%") in _norm("may not exceed 1 % of the amount")
+
+
+def test_real_golden_refs_exist_in_real_corpus():
+    """Every gold_ref in the real golden set must be a section the splitter actually produces."""
+    from pathlib import Path
+
+    from policyground.eval.dataset import load_golden
+    from policyground.ingest.chunking import chunk_corpus
+    from policyground.ingest.parse import load_corpus
+
+    root = Path(__file__).resolve().parents[1]
+    corpus = root / "data" / "corpus_real"
+    if not any(corpus.glob("*.pdf")):
+        import pytest
+        pytest.skip("real PDFs not downloaded")
+    refs = {c.ref for c in chunk_corpus(load_corpus(corpus))}
+    missing = [(it.id, r) for it in load_golden(root / "data" / "golden" / "golden_real_v0.jsonl")
+               for r in it.gold_refs if r not in refs]
+    assert not missing, f"gold_refs not found in corpus_real: {missing}"

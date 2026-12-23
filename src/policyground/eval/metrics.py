@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass
 
 from policyground.eval.dataset import GoldenItem
 from policyground.models import Answer
+
+_THOUSANDS = re.compile(r"(?<=\d)[ ,.\u00a0](?=\d{3}\b)")
+
+
+def _norm(text: str) -> str:
+    """Lower-case, drop thousands separators and the space before '%'.
+
+    So 'EUR 75 000', '75,000' and '75000' all match, and so do '1 %' and '1%'.
+    """
+    return re.sub(r"\s+%", "%", _THOUSANDS.sub("", text.lower()))
 
 
 @dataclass
@@ -59,7 +70,7 @@ def score_item(item: GoldenItem, ans: Answer) -> ItemScore:
     correct = None
     if item.answerable:
         text = ans.text.lower()
-        correct = float(not ans.abstained and all(m.lower() in text for m in item.must_include))
+        correct = float(not ans.abstained and all(_norm(m) in _norm(text) for m in item.must_include))
 
     access_rank = {"public": 0, "internal": 1, "restricted": 2}
     user = access_rank[item.user_access]

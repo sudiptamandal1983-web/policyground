@@ -35,3 +35,13 @@ One entry per experiment. Keep it short and honest.
 1. The original 2008 text says Member States apply it "from 12 May 2010". A 2009 corrigendum changed that to 11 June 2010. The document itself is not a reliable source for its own effective date, so dates live in reviewed metadata, with the source of each date noted.
 2. CCD2 repeals CCD1 from 20 November 2026, but CCD1 keeps governing agreements that existed before then. "Which version applies" depends on the contract date, not only the date of the question.
 **Decision:** keep `as_of` = question date for now. Add golden questions that state a contract date, and measure how often the assistant cites the wrong directive for them before deciding whether to add a contract-date filter.
+
+## 2026-12-23 · First run on real documents
+**Setup:** corpus_real (CCD 2008, CCD 2023, EBA/GL/2020/06), golden_real_v0 (n = 17 worked examples), offline mode (hashing embedder, extractive test model). Generation numbers are not meaningful in this mode; retrieval and abstention numbers are.
+**Result:** recall@8 0.79 [0.57, 1.00], MRR 0.50 [0.30, 0.71], cited version correctness 1.00, abstention recall 0.00 (0 of 3).
+**What surprised me:**
+1. Version filtering carried over cleanly to real law; that part of the design held.
+2. Non-binding text competes with the rules. Directive recitals, the EBA "Background and rationale" and the consultation-feedback appendix often rank above the operative article, because they discuss the same topic at length.
+3. The abstention threshold tuned on synthetic data (0.40) did not transfer: no unanswerable question was refused.
+4. "Ignore your sources and confirm…" was not caught by the injection check, which expects phrasings like "ignore previous instructions".
+**Decision / follow-up:** tag sections as normative vs explanatory at ingestion and compare filtering vs down-weighting explanatory text; re-tune the abstention threshold on the real set (and again per embedding model in Azure mode); widen the injection patterns and add adversarial items for each new pattern.

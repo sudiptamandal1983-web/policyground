@@ -18,8 +18,8 @@ Each PDF has a sidecar `<name>.meta.yaml` with its dates and `split_by`:
 2. Check the split: `python scripts/preview_sections.py data/corpus_real --all`
    - CCD1 should show about 35 articles, CCD2 about 50, each with its title.
    - If the EBA guidelines come out as one huge section, set `split_by: page` in its sidecar.
-3. Use the references printed there (`doc_id#slug`) as `expected_refs` in the real golden set.
-4. Run against the real corpus: `PG_CORPUS_DIR=data/corpus_real python -m policyground.eval.runner --golden data/golden/golden_real_v0.jsonl`
+3. Use the references printed there (`doc_id#slug`) as `gold_refs` in the real golden set (see `docs/golden-set-guide.md`).
+4. Run against the real corpus: `make eval-real`.
 
 ## Licence
 EUR-Lex content may be reused with acknowledgement of the source (Commission Decision 2011/833/EU).

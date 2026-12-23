@@ -116,13 +116,31 @@ def split_articles(lines: list[str]) -> str:
     return "\n".join(out)
 
 
-def split_numbered(lines: list[str]) -> str:
-    """'5.2 Assessment of ...' headings become '## 5.2 Assessment of ...'.
+_TOC_ENTRY = re.compile(r"^(.{3,150}?)\s+\d{1,3}$")
 
-    'Annex 1 – Title' lines become sections too, so annex content is not merged into the last
-    numbered section. The table of contents repeats every heading, so only the last occurrence
-    of each number is kept, and lines with dot leaders or a trailing page number are ignored.
+
+def _toc_titles(lines: list[str]) -> set[str]:
+    """Heading titles taken from a table of contents ('3. Implementation 18' -> '3. Implementation')."""
+    titles = set()
+    for ln in lines[:400]:  # the contents page sits near the start
+        m = _TOC_ENTRY.match(ln)
+        if m and not ln[0].islower():
+            titles.add(m.group(1).strip())
+    return titles
+
+
+def split_numbered(lines: list[str]) -> str:
+    """Turn guideline headings into '## ...' sections.
+
+    Three sources of headings:
+    - numbered subsections such as '5.2 Assessment of ...';
+    - annexes such as 'Annex 1 – Title';
+    - any other title listed in the table of contents ('3. Implementation', 'Accompanying
+      documents'), matched exactly or as the first line of a title that wraps.
+    The table of contents repeats every heading, so only the last occurrence of each is kept,
+    and lines with dot leaders or a trailing page number are skipped.
     """
+    toc = _toc_titles(lines)
     last_pos: dict[str, int] = {}
     for i, ln in enumerate(lines):
         if _TOC_LINE.search(ln):
@@ -130,9 +148,14 @@ def split_numbered(lines: list[str]) -> str:
         m = _NUMBERED.match(ln)
         if m:
             last_pos[m.group(1)] = i
+            continue
         a = _ANNEX_GUIDE.match(ln)
         if a:
             last_pos[f"annex-{a.group(1)}"] = i
+            continue
+        hit = ln if ln in toc else next((t for t in toc if len(ln) >= 12 and t.startswith(ln)), None)
+        if hit:
+            last_pos[f"toc:{hit}"] = i
     heads = set(last_pos.values())
     return "\n".join(f"\n## {ln}" if i in heads else ln for i, ln in enumerate(lines))
 
