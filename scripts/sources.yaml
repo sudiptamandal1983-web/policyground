@@ -1,0 +1,27 @@
+# Real regulatory sources to add in Phase 1 (download manually from the official site, add a
+# metadata sidecar `<file>.meta.yaml` with effective dates, and place in data/corpus/).
+# Check each document's licence and current status on the official page before use.
+- family_id: eu-ccd
+  title: Consumer Credit Directive 2008/48/EC
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32008L0048
+  authority: 1
+- family_id: eu-ccd
+  title: Consumer Credit Directive (EU) 2023/2225 (replaces 2008/48/EC)
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023L2225
+  authority: 1
+- family_id: eu-ai-act
+  title: Regulation (EU) 2024/1689 (AI Act)
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689
+  authority: 1
+- family_id: eba-loan-origination
+  title: EBA Guidelines on loan origination and monitoring (EBA/GL/2020/06)
+  url: https://www.eba.europa.eu  # find the guidelines page and final report PDF
+  authority: 1
+- family_id: nl-supervisory
+  title: DNB / AFM guidance relevant to credit and customer due diligence (Dutch)
+  url: https://www.dnb.nl and https://www.afm.nl
+  authority: 2
+- family_id: de-supervisory
+  title: BaFin guidance relevant to lending (German)
+  url: https://www.bafin.de
+  authority: 2

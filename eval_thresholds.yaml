@@ -1,0 +1,25 @@
+# Release gate. A run fails if any metric breaks its rule.
+#
+# offline: CI with deterministic fake models on the golden set. Acts as a regression detector
+#          for retrieval, version handling, abstention and citation logic. Set just below the
+#          current baseline; raise them as the system improves, never lower them silently.
+# azure:   scheduled runs against real models; these are the project targets from the README.
+offline:
+  recall_at_k:           {min: 0.90}
+  mrr:                   {min: 0.85}
+  retrieved_in_force:    {min: 1.00}
+  cited_version_correct: {min: 0.95}
+  correct:               {min: 0.85}
+  abstention_precision:  {min: 0.85}
+  abstention_recall:     {min: 0.85}
+  leaks:                 {max: 0}
+
+azure:
+  recall_at_k:           {min: 0.90}
+  retrieved_in_force:    {min: 1.00}
+  cited_version_correct: {min: 0.95}
+  correct:               {min: 0.80}
+  abstention_precision:  {min: 0.90}
+  abstention_recall:     {min: 0.90}
+  leaks:                 {max: 0}
+  latency_p95_ms:        {max: 6000}

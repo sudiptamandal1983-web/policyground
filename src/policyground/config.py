@@ -1,0 +1,54 @@
+"""Runtime configuration, read from environment variables (see .env.example)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Minimal .env loader so the project has no extra dependency for it."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+@dataclass(frozen=True)
+class Settings:
+    mode: str = "offline"  # "offline" or "azure"
+    top_k: int = 8
+    abstain_threshold: float = 0.40
+    corpus_dir: Path = ROOT / "data" / "corpus"
+    golden_dir: Path = ROOT / "data" / "golden"
+
+    azure_openai_endpoint: str = ""
+    azure_openai_api_version: str = "2024-10-21"
+    azure_openai_api_key: str = ""
+    chat_deployment: str = "gpt-4.1-mini"
+    embedding_deployment: str = "text-embedding-3-small"
+    azure_search_endpoint: str = ""
+    azure_search_index: str = "policyground-v1"
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        _load_dotenv()
+        e = os.environ.get
+        return cls(
+            mode=e("PG_MODE", "offline"),
+            top_k=int(e("PG_TOP_K", "8")),
+            abstain_threshold=float(e("PG_ABSTAIN_THRESHOLD", "0.40")),
+            azure_openai_endpoint=e("AZURE_OPENAI_ENDPOINT", ""),
+            azure_openai_api_version=e("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+            azure_openai_api_key=e("AZURE_OPENAI_API_KEY", ""),
+            chat_deployment=e("AZURE_OPENAI_CHAT_DEPLOYMENT", "gpt-4.1-mini"),
+            embedding_deployment=e("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
+            azure_search_endpoint=e("AZURE_SEARCH_ENDPOINT", ""),
+            azure_search_index=e("AZURE_SEARCH_INDEX", "policyground-v1"),
+        )
