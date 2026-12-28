@@ -22,18 +22,32 @@ def rrf(rankings: list[list[int]], k: int = 60) -> dict[int, float]:
     return fused
 
 
+EXPLANATORY_MODES = ("keep", "filter", "downweight")
+
+
 class Retriever:
     """mode: 'hybrid' (default), 'bm25' or 'dense'. use_as_of=False exists only as an
-    experiment baseline to measure what version filtering buys."""
+    experiment baseline to measure what version filtering buys.
 
-    def __init__(self, index: LocalHybridIndex, mode: str = "hybrid", use_as_of: bool = True):
+    explanatory: how to treat non-binding text (recitals, background, consultation feedback):
+    'keep' ranks it like any other text, 'filter' removes it before ranking, 'downweight'
+    multiplies its fused score by `explanatory_weight` so binding text wins ties.
+    """
+
+    def __init__(self, index: LocalHybridIndex, mode: str = "hybrid", use_as_of: bool = True,
+                 explanatory: str = "keep", explanatory_weight: float = 0.5):
+        if explanatory not in EXPLANATORY_MODES:
+            raise ValueError(f"explanatory must be one of {EXPLANATORY_MODES}")
         self.index, self.mode, self.use_as_of = index, mode, use_as_of
+        self.explanatory, self.explanatory_weight = explanatory, explanatory_weight
 
     def retrieve(self, query: str, as_of: date, user_access: str = "internal",
                  k: int = 8) -> list[RetrievedChunk]:
         levels = set(allowed_access(user_access))
 
         def keep(c: Chunk) -> bool:
+            if self.explanatory == "filter" and not c.normative:
+                return False
             return c.meta.access_level in levels and (not self.use_as_of or c.meta.in_force(as_of))
 
         hits = self.index.search(query, keep, k=max(20, k))
@@ -45,6 +59,9 @@ class Retriever:
         fused = rrf(rankings)
         if not fused:
             return []
+        if self.explanatory == "downweight":
+            chunks = self.index.chunks
+            fused = {i: s * (1.0 if chunks[i].normative else self.explanatory_weight) for i, s in fused.items()}
         dense = dict(hits["dense"])
         order = sorted(fused, key=fused.get, reverse=True)[:k]
         # Confidence = dense similarity of each hit (calibrated against the abstention threshold).

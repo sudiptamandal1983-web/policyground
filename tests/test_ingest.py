@@ -127,6 +127,7 @@ def test_real_corpus_sidecars_are_valid():
     for f in sorted(folder.glob("*.meta.yaml")):
         data = yaml.safe_load(f.read_text())
         assert data.pop("split_by") in {"article", "numbered", "page"}
+        data.pop("explanatory_sections", None)
         metas[data["doc_id"]] = _build_meta(data, f)
     old, new = metas["eu-ccd@2008"], metas["eu-ccd@2023"]
     assert old.family_id == new.family_id

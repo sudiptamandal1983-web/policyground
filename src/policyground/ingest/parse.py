@@ -28,6 +28,7 @@ class RawDocument:
     meta: DocumentMeta
     text: str          # markdown-like text with headings
     path: Path
+    explanatory: tuple[str, ...] = ()  # regexes on section slugs that explain rather than bind
 
 
 class IngestError(ValueError):
@@ -168,6 +169,9 @@ def load_pdf(path: Path) -> RawDocument:
         raise IngestError(f"{path.name}: missing sidecar {meta_path.name}")
     data = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
     split_by = data.pop("split_by", "page")
+    # Recitals of a legal act explain the articles; they do not bind. Sidecars can list more
+    # explanatory sections (background, impact assessment, consultation feedback) as slug regexes.
+    explanatory = tuple(data.pop("explanatory_sections", ["preamble"] if split_by == "article" else []))
     pages = [p.extract_text() or "" for p in PdfReader(str(path)).pages]
     if split_by == "article":
         text = split_articles(clean_lines("\n".join(pages)))
@@ -177,7 +181,7 @@ def load_pdf(path: Path) -> RawDocument:
         text = "\n\n".join(f"## Page {i + 1}\n{t}" for i, t in enumerate(pages))
     else:
         raise IngestError(f"{meta_path.name}: unknown split_by '{split_by}'")
-    return RawDocument(meta=_build_meta(data, path), text=text, path=path)
+    return RawDocument(meta=_build_meta(data, path), text=text, path=path, explanatory=explanatory)
 
 
 def load_corpus(corpus_dir: Path) -> list[RawDocument]:

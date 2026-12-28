@@ -5,6 +5,7 @@ Examples
   python -m policyground.eval.runner --compare retrieval    # bm25 vs dense vs hybrid (paired)
   python -m policyground.eval.runner --compare as_of        # with vs without version filtering
   python -m policyground.eval.runner --compare chunking     # section vs fixed
+  python -m policyground.eval.runner --compare explanatory  # keep vs filter vs down-weight non-binding text
   python -m policyground.eval.runner --sweep                # abstention threshold sweep
 """
 
@@ -141,6 +142,8 @@ def compare(kind: str, items: list[GoldenItem], settings: Settings) -> str:
                       "hybrid": dict(retrieval_mode="hybrid")},
         "as_of": {"no_filter": dict(use_as_of=False), "as_of_filter": dict(use_as_of=True)},
         "chunking": {"fixed": dict(chunking="fixed"), "section": dict(chunking="section")},
+        "explanatory": {"keep": dict(explanatory="keep"), "filter": dict(explanatory="filter"),
+                        "downweight": dict(explanatory="downweight")},
     }[kind]
     results = {name: run(build_assistant(settings, **cfg), items)[0] for name, cfg in variants.items()}
     names = list(results)
@@ -182,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--chunking", default="section", choices=["section", "fixed"])
     ap.add_argument("--retrieval", default="hybrid", choices=["hybrid", "bm25", "dense"])
     ap.add_argument("--no-as-of", action="store_true")
-    ap.add_argument("--compare", choices=["retrieval", "as_of", "chunking"])
+    ap.add_argument("--compare", choices=["retrieval", "as_of", "chunking", "explanatory"])
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--no-gate", action="store_true")
     ap.add_argument("--mlflow", action="store_true", help="log the run to MLflow")

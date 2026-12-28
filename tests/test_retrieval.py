@@ -34,3 +34,63 @@ def test_conflict_between_guidance_and_internal_policy_is_flagged(assistant):
                                         as_of=date(2024, 6, 30))
     notes = detect_conflicts(hits)
     assert any("NATIONAL_GUIDANCE" in n and "takes precedence" in n for n in notes)
+
+
+def _toy_index():
+    from policyground.embeddings import HashingEmbedder
+    from policyground.index.local import LocalHybridIndex
+    from policyground.models import Authority, Chunk, DocumentMeta
+
+    meta = DocumentMeta(doc_id="d@1", family_id="d", title="D", version="1",
+                        effective_from=date(2020, 1, 1), authority=Authority(1), access_level="public")
+    text = "the consumer may withdraw from the credit agreement within fourteen days"
+    chunks = [
+        Chunk(chunk_id="d@1#preamble", text="Recital: " + text + " " + text, section="preamble",
+              meta=meta, normative=False),
+        Chunk(chunk_id="d@1#article-14-right-of-withdrawal", text="Article 14: " + text,
+              section="Article 14 Right of withdrawal", meta=meta),
+    ]
+    return LocalHybridIndex(HashingEmbedder()).build(chunks)
+
+
+def test_filter_removes_explanatory_text():
+    from policyground.retrieval import Retriever
+
+    hits = Retriever(_toy_index(), explanatory="filter").retrieve("withdraw credit agreement days",
+                                                                  as_of=date(2025, 1, 1))
+    assert hits and all(h.chunk.normative for h in hits)
+
+
+def test_downweight_ranks_binding_text_first_but_keeps_explanatory():
+    from policyground.retrieval import Retriever
+
+    hits = Retriever(_toy_index(), explanatory="downweight").retrieve("withdraw credit agreement days",
+                                                                      as_of=date(2025, 1, 1))
+    assert hits[0].chunk.normative and any(not h.chunk.normative for h in hits)
+
+
+def test_unknown_explanatory_mode_is_rejected():
+    import pytest
+
+    from policyground.retrieval import Retriever
+
+    with pytest.raises(ValueError):
+        Retriever(_toy_index(), explanatory="ignore")
+
+
+def test_recitals_and_eba_background_are_tagged_explanatory():
+    from pathlib import Path
+
+    import pytest
+
+    from policyground.ingest.chunking import chunk_corpus
+    from policyground.ingest.parse import load_corpus
+
+    corpus = Path(__file__).resolve().parents[1] / "data" / "corpus_real"
+    if not any(corpus.glob("*.pdf")):
+        pytest.skip("real PDFs not downloaded")
+    flags = {c.ref: c.normative for c in chunk_corpus(load_corpus(corpus))}
+    assert flags["eu-ccd@2008#preamble"] is False
+    assert flags["eba-lom@2020#background-and-rationale"] is False
+    assert flags["eu-ccd@2008#article-14-right-of-withdrawal"] is True
+    assert flags["eba-lom@2020#3-implementation"] is True

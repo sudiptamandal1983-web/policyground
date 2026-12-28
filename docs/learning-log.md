@@ -45,3 +45,17 @@ One entry per experiment. Keep it short and honest.
 3. The abstention threshold tuned on synthetic data (0.40) did not transfer: no unanswerable question was refused.
 4. "Ignore your sources and confirm…" was not caught by the injection check, which expects phrasings like "ignore previous instructions".
 **Decision / follow-up:** tag sections as normative vs explanatory at ingestion and compare filtering vs down-weighting explanatory text; re-tune the abstention threshold on the real set (and again per embedding model in Azure mode); widen the injection patterns and add adversarial items for each new pattern.
+
+## 2026-12-29 · Binding text vs explanatory text
+**Problem (from the first real run):** recitals, the EBA background section and the consultation feedback outranked the articles they explain, because they discuss the same topics at length.
+**Change:** each section is tagged binding or explanatory at ingestion. Recitals (the preamble of a legal act) are explanatory by default; the EBA sidecar lists its background, executive summary, impact assessment and consultation feedback. Three retrieval modes compared: keep, filter (drop explanatory text before ranking), downweight (halve its fused score).
+**Result (real set, n = 17, offline):**
+
+| Mode | recall@8 | MRR |
+|---|---|---|
+| keep | 0.79 [0.57, 1.00] | 0.50 [0.30, 0.71] |
+| filter | 0.96 [0.89, 1.00] | 0.78 [0.57, 0.94] |
+| downweight | 0.86 [0.64, 1.00] | 0.74 [0.51, 0.94] |
+
+**What surprised me:** one question (the 2023 scope threshold) had been scored correct under `keep` only because the answer came from a recital. The number was right, the source was not binding. In a compliance setting that is a wrong answer that looks right, and only a source check catches it.
+**Decision:** `filter` is the default (PG_EXPLANATORY). The cost is that questions answerable only from recitals ("why does the directive…") lose their source, so the golden set needs a few purpose questions to measure that. With n = 17 the paired difference is not yet significant; re-run at ~80 questions and with Azure OpenAI before treating it as settled.

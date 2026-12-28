@@ -33,5 +33,6 @@ place; the target is about 150.
 
 ## Traps to include on purpose
 - Questions whose answer sits in a recital rather than an article (recitals explain; articles bind).
+- A few purpose questions ("why does the directive require…") that only recitals answer. Explanatory text is filtered out by default (`PG_EXPLANATORY=filter`), so these measure what that costs.
 - Questions about contracts concluded before 20 Nov 2026 but asked after it (CCD2 Art. 47).
 - The 2008 text's own "12 May 2010" date versus the corrected 11 June 2010.

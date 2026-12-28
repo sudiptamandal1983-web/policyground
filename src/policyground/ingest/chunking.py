@@ -49,10 +49,12 @@ def section_chunks(doc: RawDocument, max_words: int = 220, overlap: int = 30) ->
         seen[slug] = seen.get(slug, 0) + 1
         if seen[slug] > 1:
             slug = f"{slug}-{seen[slug]}"
+        normative = not any(re.fullmatch(p, slug) for p in doc.explanatory)
         parts = _split_long(body, max_words, overlap)
         for n, part in enumerate(parts):
             cid = f"{doc.meta.doc_id}#{slug}" + (f"~{n}" if len(parts) > 1 else "")
-            chunks.append(Chunk(chunk_id=cid, text=f"{title}\n{part}", section=title, meta=doc.meta))
+            chunks.append(Chunk(chunk_id=cid, text=f"{title}\n{part}", section=title, meta=doc.meta,
+                                normative=normative))
     return chunks
 
 

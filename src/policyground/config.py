@@ -25,6 +25,7 @@ class Settings:
     mode: str = "offline"  # "offline" or "azure"
     top_k: int = 8
     abstain_threshold: float = 0.40
+    explanatory: str = "filter"      # keep | filter | downweight (see Retriever)
     corpus_dir: Path = ROOT / "data" / "corpus"
     golden_dir: Path = ROOT / "data" / "golden"
 
@@ -45,6 +46,7 @@ class Settings:
             corpus_dir=ROOT / e("PG_CORPUS_DIR", "data/corpus"),  # relative to the repo root
             top_k=int(e("PG_TOP_K", "8")),
             abstain_threshold=float(e("PG_ABSTAIN_THRESHOLD", "0.40")),
+            explanatory=e("PG_EXPLANATORY", "filter"),
             azure_openai_endpoint=e("AZURE_OPENAI_ENDPOINT", ""),
             azure_openai_api_version=e("AZURE_OPENAI_API_VERSION", "2024-10-21"),
             azure_openai_api_key=e("AZURE_OPENAI_API_KEY", ""),

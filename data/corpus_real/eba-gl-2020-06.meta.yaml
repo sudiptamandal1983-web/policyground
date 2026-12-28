@@ -18,3 +18,11 @@ access_level: public
 synthetic: false
 source_url: https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/credit-risk/guidelines-loan-origination-and-monitoring
 split_by: numbered
+# Sections that explain the guidelines rather than set requirements (slug regexes).
+explanatory_sections:
+  - preamble
+  - executive-summary
+  - background-and-rationale
+  - guidelines
+  - draft-cost-benefit-analysis-impact-assessment
+  - feedback-on-the-public-consultation.*

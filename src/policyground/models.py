@@ -39,6 +39,7 @@ class Chunk(BaseModel):
     text: str
     section: str
     meta: DocumentMeta
+    normative: bool = True           # False for explanatory text: recitals, background, consultation feedback
 
     @property
     def ref(self) -> str:

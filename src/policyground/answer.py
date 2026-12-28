@@ -86,11 +86,14 @@ def quarantine(chunks: list[Chunk]) -> tuple[list[Chunk], list[Chunk]]:
 
 def build_assistant(settings: Settings | None = None, chunking: str = "section",
                     retrieval_mode: str = "hybrid", use_as_of: bool = True,
-                    abstain_threshold: float | None = None) -> Assistant:
+                    abstain_threshold: float | None = None,
+                    explanatory: str | None = None) -> Assistant:
     settings = settings or Settings.from_env()
     chunks, _ = quarantine(chunk_corpus(load_corpus(settings.corpus_dir), strategy=chunking))
     index = LocalHybridIndex(get_embedder(settings)).build(chunks)
-    return Assistant(Retriever(index, mode=retrieval_mode, use_as_of=use_as_of),
+    retriever = Retriever(index, mode=retrieval_mode, use_as_of=use_as_of,
+                          explanatory=settings.explanatory if explanatory is None else explanatory)
+    return Assistant(retriever,
                      get_llm(settings), top_k=settings.top_k,
                      abstain_threshold=settings.abstain_threshold
                      if abstain_threshold is None else abstain_threshold)
