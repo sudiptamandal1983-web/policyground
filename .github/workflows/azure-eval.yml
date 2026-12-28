@@ -1,7 +1,8 @@
 name: azure-eval
 
 # Runs the golden set against real Azure models on a schedule and on demand.
-# Requires repository secrets/variables and federated credentials for azure/login (OIDC).
+# Requires repository variables and federated credentials for azure/login (OIDC).
+# Until the AZURE_CLIENT_ID repository variable is set, the job is skipped (not failed).
 on:
   workflow_dispatch:
   schedule:
@@ -9,6 +10,7 @@ on:
 
 jobs:
   eval:
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -30,6 +32,10 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - run: pip install -e ".[azure,tracking]"
       - run: python -m policyground.eval.runner
+      - name: Real corpus (report only)
+        run: python -m policyground.eval.runner --golden data/golden/golden_real_v0.jsonl --no-gate
+        env:
+          PG_CORPUS_DIR: data/corpus_real
       - uses: actions/upload-artifact@v4
         if: always()
         with:
