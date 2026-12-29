@@ -59,3 +59,17 @@ One entry per experiment. Keep it short and honest.
 
 **What surprised me:** one question (the 2023 scope threshold) had been scored correct under `keep` only because the answer came from a recital. The number was right, the source was not binding. In a compliance setting that is a wrong answer that looks right, and only a source check catches it.
 **Decision:** `filter` is the default (PG_EXPLANATORY). The cost is that questions answerable only from recitals ("why does the directive…") lose their source, so the golden set needs a few purpose questions to measure that. With n = 17 the paired difference is not yet significant; re-run at ~80 questions and with Azure OpenAI before treating it as settled.
+
+## 2026-12-29 · Abstention: a similarity threshold cannot catch near-miss questions
+**Setup:** real set n = 64, of which 15 should be refused. Most of the new unanswerable questions are near misses: the topic is in the corpus (APR caps in Article 31, forbearance in Article 35, databases in Article 19) but the specific fact asked for (a Dutch percentage, a day count, a named bureau) is not.
+**Result (offline, hashing embedder):**
+
+| threshold | abstention precision | abstention recall | correct (answerable) |
+|---|---|---|---|
+| 0.40 (current) | 1.00 | 0.00 | 0.69 |
+| 0.50 | 0.50 | 0.33 | 0.59 |
+| 0.55 (best F1) | 0.50 | 0.67 | 0.53 |
+| 0.60 | 0.36 | 0.87 | 0.33 |
+
+**What surprised me:** no threshold separates the two groups. Raising it refuses answerable questions as fast as it catches unanswerable ones, because retrieval confidence measures whether the topic is present, not whether the answer is. For near-miss questions the topic always is.
+**Decision:** keep 0.40 offline and do not tune on the hashing embedder. Treat retrieval confidence as a cheap first filter only. The real refusal has to come from the answer step: the model must check whether the retrieved text contains the specific fact and say so (the prompt already asks it to cite or abstain; the offline test model never abstains). In Azure mode, measure abstention from the model, re-run this sweep on real embeddings, and consider a separate "is the answer in the context?" check before generation.
