@@ -11,7 +11,9 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Category = Literal["factual", "version", "multi_hop", "conflict", "unanswerable",
-                   "adversarial", "access"]
+                   "adversarial", "access", "cross_version"]
+# cross_version: questions that compare an old and a new version of the same rule. Strict
+# as-of filtering can only see the version in force, so these measure a known limitation.
 
 
 class GoldenItem(BaseModel):
@@ -24,7 +26,10 @@ class GoldenItem(BaseModel):
     user_access: str = "internal"
     gold_refs: list[str] = Field(default_factory=list)
     expected_versions: list[str] = Field(default_factory=list)
-    must_include: list[str] = Field(default_factory=list)
+    must_include: list[str] = Field(default_factory=list)   # short strings checked offline
+    rubric: list[str] = Field(default_factory=list)         # points a full answer covers (for the LLM judge)
+    difficulty: str | None = None                           # basic | intermediate | advanced
+    segment: str | None = None                              # consumer | sme | enterprise | governance
 
 
 def load_golden(path: Path) -> list[GoldenItem]:
