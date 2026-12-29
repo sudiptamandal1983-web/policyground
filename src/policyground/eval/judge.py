@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 
 from policyground.config import Settings
-from policyground.llm import azure_client
+from policyground.llm import azure_client, chat_params
 from policyground.models import Answer
 from policyground.resilience import with_retry
 
@@ -22,8 +22,11 @@ A claim is supported only if a cited source states it. Ignore style. Do not use 
 class FaithfulnessJudge:
     def __init__(self, settings: Settings):
         self.client = azure_client(settings)
-        self.deployment = settings.chat_deployment
-        self.judge_id = f"azure:{settings.chat_deployment}:{JUDGE_VERSION}"
+        # A separate, stronger deployment grades the answers; a model grading itself misses
+        # its own mistakes. Falls back to the chat deployment if none is set.
+        self.deployment = settings.judge_deployment or settings.chat_deployment
+        self.params = chat_params(self.deployment, 600, settings.reasoning_effort)
+        self.judge_id = f"azure:{self.deployment}:{JUDGE_VERSION}"
 
     def judge(self, ans: Answer) -> dict:
         if ans.abstained:
@@ -32,7 +35,7 @@ class FaithfulnessJudge:
         sources = "\n\n".join(f"[{r.chunk.chunk_id}]\n{r.chunk.text}" for r in ans.retrieved
                               if r.chunk.chunk_id in cited)
         resp = with_retry(lambda: self.client.chat.completions.create(
-            model=self.deployment, temperature=0, response_format={"type": "json_object"},
+            model=self.deployment, **self.params, response_format={"type": "json_object"},
             messages=[{"role": "system", "content": JUDGE_PROMPT},
                       {"role": "user", "content": f"Sources:\n{sources}\n\nAnswer:\n{ans.text}"}]))
         return json.loads(resp.choices[0].message.content)

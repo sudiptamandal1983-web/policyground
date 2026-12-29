@@ -30,9 +30,11 @@ class Settings:
     golden_dir: Path = ROOT / "data" / "golden"
 
     azure_openai_endpoint: str = ""
-    azure_openai_api_version: str = "2024-10-21"
+    azure_openai_api_version: str = "v1"
     azure_openai_api_key: str = ""
-    chat_deployment: str = "gpt-4.1-mini"
+    chat_deployment: str = "gpt-6-luna"
+    judge_deployment: str = "gpt-6-sol"
+    reasoning_effort: str = ""       # e.g. low; empty = model default
     embedding_deployment: str = "text-embedding-3-small"
     azure_search_endpoint: str = ""
     azure_search_index: str = "policyground-v1"
@@ -48,9 +50,11 @@ class Settings:
             abstain_threshold=float(e("PG_ABSTAIN_THRESHOLD", "0.40")),
             explanatory=e("PG_EXPLANATORY", "filter"),
             azure_openai_endpoint=e("AZURE_OPENAI_ENDPOINT", ""),
-            azure_openai_api_version=e("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+            azure_openai_api_version=e("AZURE_OPENAI_API_VERSION", "v1"),
             azure_openai_api_key=e("AZURE_OPENAI_API_KEY", ""),
-            chat_deployment=e("AZURE_OPENAI_CHAT_DEPLOYMENT", "gpt-4.1-mini"),
+            chat_deployment=e("AZURE_OPENAI_CHAT_DEPLOYMENT", "gpt-6-luna"),
+            judge_deployment=e("AZURE_OPENAI_JUDGE_DEPLOYMENT", "gpt-6-sol"),
+            reasoning_effort=e("PG_REASONING_EFFORT", ""),
             embedding_deployment=e("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
             azure_search_endpoint=e("AZURE_SEARCH_ENDPOINT", ""),
             azure_search_index=e("AZURE_SEARCH_INDEX", "policyground-v1"),

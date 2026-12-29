@@ -46,3 +46,23 @@ def test_answer_citing_unknown_sources_becomes_refusal(assistant, mid_2025):
     a = Assistant(assistant.retriever, _LyingLLM(), abstain_threshold=0.0)
     ans = a.ask("What is the maximum loan-to-value for new equipment?", as_of=mid_2025)
     assert ans.abstained and ans.abstain_reason == "no_valid_citations"
+
+
+def test_chat_params_per_model_family():
+    from policyground.llm import chat_params
+
+    assert chat_params("gpt-4.1-mini", 400) == {"temperature": 0, "max_tokens": 400}
+    new = chat_params("gpt-6-luna", 400)
+    assert "temperature" not in new and new["max_completion_tokens"] >= 400
+    assert chat_params("gpt-6-sol", 400, "low")["reasoning_effort"] == "low"
+
+
+def test_v1_client_base_url():
+    from policyground.config import Settings
+    from policyground.llm import azure_client
+
+    s = Settings(azure_openai_endpoint="https://x.services.ai.azure.com", azure_openai_api_key="k")
+    assert str(azure_client(s).base_url) == "https://x.services.ai.azure.com/openai/v1/"
+    s2 = Settings(azure_openai_endpoint="https://x.services.ai.azure.com/openai/v1/",
+                  azure_openai_api_key="k")
+    assert str(azure_client(s2).base_url) == "https://x.services.ai.azure.com/openai/v1/"

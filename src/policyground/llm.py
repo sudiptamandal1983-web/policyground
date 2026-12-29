@@ -34,20 +34,54 @@ class LLM(Protocol):
     def generate(self, question: str, context: list[Chunk]) -> str: ...
 
 
-def azure_client(settings: Settings):
-    from openai import AzureOpenAI
-
-    if settings.azure_openai_api_key:
-        return AzureOpenAI(azure_endpoint=settings.azure_openai_endpoint,
-                           api_key=settings.azure_openai_api_key,
-                           api_version=settings.azure_openai_api_version)
+def _token_provider():
     from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
-    token = get_bearer_token_provider(DefaultAzureCredential(),
-                                      "https://cognitiveservices.azure.com/.default")
+    return get_bearer_token_provider(DefaultAzureCredential(),
+                                     "https://cognitiveservices.azure.com/.default")
+
+
+def azure_client(settings: Settings):
+    """OpenAI client for an Azure OpenAI or Foundry resource.
+
+    AZURE_OPENAI_API_VERSION=v1 (default) uses the v1 API: plain OpenAI client against
+    <endpoint>/openai/v1/, no api-version to manage. Any dated version (e.g. 2024-10-21)
+    falls back to the classic AzureOpenAI client. Empty API key = Entra ID / managed identity.
+    """
+    key = settings.azure_openai_api_key or None
+    if settings.azure_openai_api_version == "v1":
+        from openai import OpenAI
+
+        base = settings.azure_openai_endpoint.rstrip("/")
+        if not base.endswith("/openai/v1"):
+            base += "/openai/v1"
+        return OpenAI(base_url=base + "/", api_key=key or _token_provider())
+    from openai import AzureOpenAI
+
+    if key:
+        return AzureOpenAI(azure_endpoint=settings.azure_openai_endpoint, api_key=key,
+                           api_version=settings.azure_openai_api_version)
     return AzureOpenAI(azure_endpoint=settings.azure_openai_endpoint,
-                       azure_ad_token_provider=token,
+                       azure_ad_token_provider=_token_provider(),
                        api_version=settings.azure_openai_api_version)
+
+
+_CLASSIC = re.compile(r"^(gpt-35|gpt-3\.5|gpt-4)", re.I)
+
+
+def chat_params(deployment: str, max_output: int, reasoning_effort: str = "") -> dict:
+    """Sampling parameters per model family.
+
+    GPT-4-era models take temperature and max_tokens. GPT-5/6 reasoning models reject a
+    custom temperature and need max_completion_tokens, which also covers hidden reasoning
+    tokens, so the budget is larger. Determinism there comes from the prompt, not temperature.
+    """
+    if _CLASSIC.match(deployment):
+        return {"temperature": 0, "max_tokens": max_output}
+    params: dict = {"max_completion_tokens": max_output * 5}
+    if reasoning_effort:
+        params["reasoning_effort"] = reasoning_effort
+    return params
 
 
 def format_context(context: list[Chunk]) -> str:
@@ -65,12 +99,13 @@ class AzureChatLLM:
     def __init__(self, settings: Settings):
         self.client = azure_client(settings)
         self.deployment = settings.chat_deployment
+        self.params = chat_params(settings.chat_deployment, 400, settings.reasoning_effort)
         self.model_id = f"azure:{settings.chat_deployment}:{PROMPT_VERSION}"
 
     def generate(self, question: str, context: list[Chunk]) -> str:
         user = f"Sources:\n{format_context(context)}\n\nQuestion: {question}"
         resp = with_retry(lambda: self.client.chat.completions.create(
-            model=self.deployment, temperature=0, max_tokens=400,
+            model=self.deployment, **self.params,
             messages=[{"role": "system", "content": SYSTEM_PROMPT},
                       {"role": "user", "content": user}]))
         return (resp.choices[0].message.content or "").strip()

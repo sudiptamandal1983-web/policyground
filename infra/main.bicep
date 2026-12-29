@@ -12,8 +12,8 @@ param location string = resourceGroup().location
 @allowed(['free', 'basic', 'standard'])
 param searchSku string = 'basic'
 
-param chatModel string = 'gpt-4.1-mini'
-param chatModelVersion string = '2025-04-14'
+param chatModel string = 'gpt-6-luna'
+param chatModelVersion string = '2026-09-22'
 param embeddingModel string = 'text-embedding-3-small'
 param embeddingModelVersion string = '1'
 

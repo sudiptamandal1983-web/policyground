@@ -73,3 +73,18 @@ One entry per experiment. Keep it short and honest.
 
 **What surprised me:** no threshold separates the two groups. Raising it refuses answerable questions as fast as it catches unanswerable ones, because retrieval confidence measures whether the topic is present, not whether the answer is. For near-miss questions the topic always is.
 **Decision:** keep 0.40 offline and do not tune on the hashing embedder. Treat retrieval confidence as a cheap first filter only. The real refusal has to come from the answer step: the model must check whether the retrieved text contains the specific fact and say so (the prompt already asks it to cite or abstain; the offline test model never abstains). In Azure mode, measure abstention from the model, re-run this sweep on real embeddings, and consider a separate "is the answer in the context?" check before generation.
+
+## 2026-12-30 — Moving to Foundry and GPT-6 models
+
+- The first Azure OpenAI resource couldn't be opened in the new Foundry portal (only Foundry
+  resources with projects are), and the in-place upgrade failed. Created a Foundry resource
+  (`policyground-foundry`, Sweden Central) with project `policyground` instead.
+- Planned model gpt-4.1-mini had retired in October 2026, and gpt-5.4-mini follows the one-year
+  pattern (about March 2027). Picked gpt-6-luna (version 2026-09-22) for answers: about $0.04 per
+  64-question run. gpt-6-sol is the judge, because a model grading its own answers misses its own
+  mistakes. Lesson: check the retirement table before choosing a model, not after.
+- GPT-5/6 reasoning models reject temperature=0 and use max_completion_tokens (which also covers
+  hidden reasoning tokens). `chat_params()` picks parameters by model family, so the same code
+  runs old and new models.
+- Switched to the v1 API (`<endpoint>/openai/v1/`): no dated api-version to keep updating.
+- Data Zone Standard deployments keep processing in the EU, which matters for bank data.
