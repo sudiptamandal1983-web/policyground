@@ -177,3 +177,11 @@ What the failures are now:
   gpt-6-sol: faithfulness to the cited sources, and coverage of each item's rubric. Next step for
   the judge itself: label about 40 answers by hand and check agreement (Cohen's kappa) before
   trusting its numbers.
+
+## 2026-12-30 — First judged run
+
+gpt-6-sol as judge on gpt-6-luna answers (answer-v1, n=64): faithfulness 0.95 [0.91, 0.99],
+rubric coverage 0.84 [0.77, 0.90], against `correct` (string match) 0.94. Answers are mostly
+grounded, but they cover about five in six of the expected points: the string check was
+overstating completeness. Not reportable yet: the judge hasn't been checked against human labels.
+Added `make label` and `make agreement` for that.

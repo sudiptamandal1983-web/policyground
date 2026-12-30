@@ -36,3 +36,16 @@ place; the target is about 150.
 - A few purpose questions ("why does the directive require…") that only recitals answer. Explanatory text is filtered out by default (`PG_EXPLANATORY=filter`), so these measure what that costs.
 - Questions about contracts concluded before 20 Nov 2026 but asked after it (CCD2 Art. 47).
 - The 2008 text's own "12 May 2010" date versus the corrected 11 June 2010.
+
+## Checking the LLM judge against your own labels
+
+The judge (`make eval-judge`) is a measuring instrument and needs checking like one.
+
+1. `make eval-judge` — answers and judge verdicts from the same run land in `reports/`.
+2. `make label` — label about 40 answers yourself: s (supported), p (partly), u (unsupported).
+   You see the question, the cited source text and the answer, never the judge's verdict.
+   Stop with q any time; it continues where you left off.
+3. `make agreement` — agreement and Cohen's kappa, plus every disagreement.
+
+Labels are tied to the exact answer text (by hash). Run `make agreement` before the next
+`make eval-judge`, because a new run produces new answers that your labels don't cover.

@@ -1,4 +1,4 @@
-.PHONY: install test eval compare sweep serve docker preview eval-real eval-judge
+.PHONY: install test eval compare sweep serve docker preview eval-real eval-judge label agreement
 
 install:
 	pip install -e ".[dev]"
@@ -31,3 +31,9 @@ eval-real:
 
 eval-judge:
 	PG_CORPUS_DIR=data/corpus_real python -m policyground.eval.runner --golden data/golden/golden_real_v0.jsonl --no-gate --judge
+
+label:
+	python scripts/label_answers.py
+
+agreement:
+	python scripts/judge_agreement.py

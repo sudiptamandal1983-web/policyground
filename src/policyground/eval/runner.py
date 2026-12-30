@@ -43,6 +43,25 @@ def run(assistant: Assistant, items: list[GoldenItem]) -> tuple[list[ItemScore],
     return scores, answers
 
 
+def answer_sha(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def answer_records(items: list[GoldenItem], answers: list) -> list[dict]:
+    """Everything a person needs to label an answer: question, the cited source text, the answer."""
+    rows = []
+    for it, a in zip(items, answers, strict=True):
+        cited = {c.chunk_id for c in a.citations}
+        rows.append({"id": it.id, "category": it.category, "question": it.question,
+                     "as_of": str(it.as_of), "abstained": a.abstained, "answer": a.text,
+                     "answer_sha": answer_sha(a.text), "rubric": it.rubric,
+                     "sources": [{"id": r.chunk.chunk_id, "text": r.chunk.text}
+                                 for r in a.retrieved if r.chunk.chunk_id in cited]})
+    return rows
+
+
 def judge_all(settings: Settings, items: list[GoldenItem], scores: list[ItemScore],
               answers: list) -> tuple[list[dict], str]:
     """Grade every answered item with the judge deployment; fills faithfulness/rubric_coverage."""
@@ -54,6 +73,7 @@ def judge_all(settings: Settings, items: list[GoldenItem], scores: list[ItemScor
         if a.abstained:
             continue
         j = judge.judge(a, question=it.question, rubric=it.rubric)
+        j["answer_sha"] = answer_sha(a.text)
         s.faithfulness = faithfulness_score(j)
         s.rubric_coverage = rubric_score(j, len(it.rubric))
         out.append({"id": it.id, **j})
@@ -258,6 +278,9 @@ def main(argv: list[str] | None = None) -> int:
               "items": [s.as_dict() for s in scores], "judgements": judgements,
               "gate_breaches": breaches}
     (REPORTS / "eval_report.json").write_text(json.dumps(report, indent=2, default=str))
+    with (REPORTS / "answers.jsonl").open("w") as f:
+        for row in answer_records(items, answers):
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
     md = markdown(meta, summary, by_cat, fails, breaches)
     (REPORTS / "eval_report.md").write_text(md)
     print(md)

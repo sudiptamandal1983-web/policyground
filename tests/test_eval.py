@@ -122,3 +122,14 @@ def test_judge_all_fills_scores(monkeypatch, assistant):
     assert jid == "fake-judge"
     assert all(s.faithfulness == 1.0 for s, a in zip(scores, answers, strict=True) if not a.abstained)
     assert "faithfulness" in runner.summarise(scores)
+
+
+def test_answer_records_carry_what_labelling_needs(assistant):
+    from policyground.eval import runner
+    from policyground.eval.dataset import load_golden
+
+    items = load_golden(runner.DEFAULT_GOLDEN)[:4]
+    _, answers = runner.run(assistant, items)
+    rows = runner.answer_records(items, answers)
+    assert {"id", "question", "answer", "answer_sha", "sources", "abstained"} <= set(rows[0])
+    assert rows[0]["answer_sha"] == runner.answer_sha(answers[0].text)
