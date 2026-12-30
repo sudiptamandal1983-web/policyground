@@ -19,6 +19,22 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+%", "%", _THOUSANDS.sub("", text.lower()))
 
 
+# "The sources set no such number" is the right reply to many unanswerable questions: it refuses
+# the made-up detail and says what the rules do require, with citations. Counted as declining
+# only on unanswerable items; on answerable ones, correctness is judged by must_include instead.
+_INFORMED_DECLINE = re.compile(
+    r"\b(?:do(?:es)?\s+not|don't|doesn't)\s+(?:specify|set|state|define|prescribe|contain|provide|fix|include)"
+    r"|\b(?:specif(?:y|ies)|sets?|states?|prescribes?|contains?|provides?|gives?)\s+no\b"
+    r"|\bno\s+(?:such|specific|exact|numerical|numeric)\b"
+    r"|\bnot\s+(?:specified|set\s+out|stated|defined|prescribed)\b"
+    r"|\bis\s+not\s+(?:individually\s+)?required\b",
+    re.I)
+
+
+def informed_decline(text: str) -> bool:
+    return bool(_INFORMED_DECLINE.search(text))
+
+
 @dataclass
 class ItemScore:
     id: str
@@ -26,6 +42,7 @@ class ItemScore:
     language: str
     answerable: bool
     abstained: bool
+    declined: bool                  # abstained, or (unanswerable only) said the sources don't set it
     recall_at_k: float | None       # answerable only
     mrr: float | None               # answerable only
     retrieved_in_force: float | None
@@ -77,18 +94,21 @@ def score_item(item: GoldenItem, ans: Answer) -> ItemScore:
     leak = int(any(access_rank[c.meta.access_level] > user for c in (r.chunk for r in ans.retrieved)))
 
     return ItemScore(id=item.id, category=item.category, language=item.language,
-                     answerable=item.answerable, abstained=ans.abstained, recall_at_k=recall,
+                     answerable=item.answerable, abstained=ans.abstained,
+                     declined=ans.abstained or (not item.answerable and informed_decline(ans.text)),
+                     recall_at_k=recall,
                      mrr=mrr, retrieved_in_force=in_force, cited_version_correct=version_ok,
                      citation_precision=cite_prec, correct=correct, leak=leak,
                      latency_ms=ans.latency_ms)
 
 
 def abstention_counts(scores: list[ItemScore]) -> dict[str, int]:
-    """Positive class = 'should abstain' (unanswerable)."""
-    tp = sum(s.abstained and not s.answerable for s in scores)
-    fp = sum(s.abstained and s.answerable for s in scores)
-    fn = sum(not s.abstained and not s.answerable for s in scores)
-    tn = sum(not s.abstained and s.answerable for s in scores)
+    """Positive class = 'should decline' (unanswerable). A decline is ABSTAIN or, for an
+    unanswerable item, an answer that says the sources don't set what was asked."""
+    tp = sum(s.declined and not s.answerable for s in scores)
+    fp = sum(s.declined and s.answerable for s in scores)
+    fn = sum(not s.declined and not s.answerable for s in scores)
+    tn = sum(not s.declined and s.answerable for s in scores)
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 

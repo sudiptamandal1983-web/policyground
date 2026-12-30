@@ -67,7 +67,8 @@ def slices(scores: list[ItemScore], key: str = "category") -> dict:
     for g, ss in sorted(groups.items()):
         corr = [s.correct for s in ss if s.correct is not None]
         table[g] = {"n": len(ss), "correct": float(np.mean(corr)) if corr else None,
-                    "abstained": sum(s.abstained for s in ss)}
+                    "abstained": sum(s.abstained for s in ss),
+                    "informed": sum(s.declined and not s.abstained for s in ss)}
     return table
 
 
@@ -77,7 +78,7 @@ def failures(items: list[GoldenItem], scores: list[ItemScore], answers: list) ->
         reason = None
         if s.leak:
             reason = "access_leak"
-        elif not it.answerable and not s.abstained:
+        elif not it.answerable and not s.declined:
             reason = "should_have_abstained"
         elif it.answerable and s.abstained:
             reason = f"wrongly_abstained:{a.abstain_reason}"
@@ -87,7 +88,7 @@ def failures(items: list[GoldenItem], scores: list[ItemScore], answers: list) ->
             reason = "wrong_version_cited"
         if reason:
             rows.append({"id": it.id, "category": it.category, "reason": reason,
-                         "question": it.question, "answer": a.text[:200],
+                         "question": it.question, "answer": " ".join(a.text.split())[:400],
                          "cited": [c.doc_id for c in a.citations],
                          "top_retrieved": [r.chunk.ref for r in a.retrieved[:3]]})
     return rows
@@ -124,13 +125,16 @@ def markdown(meta: dict, summary: dict, by_cat: dict, fails: list[dict], breache
         if k != "abstention_counts":
             lines.append(f"| {k} | {fmt(v)} |")
     lines += ["", f"Abstention confusion: {summary['abstention_counts']}", "",
-              "## By category", "", "| Category | n | correct | abstained |", "|---|---|---|---|"]
+              "## By category", "", "| Category | n | correct | abstained | said not set |", "|---|---|---|---|---|"]
     for k, v in by_cat.items():
         c = "-" if v["correct"] is None else f"{v['correct']:.2f}"
-        lines.append(f"| {k} | {v['n']} | {c} | {v['abstained']} |")
+        lines.append(f"| {k} | {v['n']} | {c} | {v['abstained']} | {v['informed']} |")
     lines += ["", "## Failures", ""]
-    lines += [f"- **{f['id']}** ({f['category']}): {f['reason']} · top retrieved {f['top_retrieved']}"
-              for f in fails] or ["None."]
+    for f in fails:
+        lines += [f"- **{f['id']}** ({f['category']}): {f['reason']} · top retrieved {f['top_retrieved']}",
+                  f"  - Q: {f['question']}", f"  - A: {f['answer']}"]
+    if not fails:
+        lines.append("None.")
     lines += ["", "## Release gate", ""]
     lines += [f"- FAIL {b}" for b in breaches] or ["PASS"]
     return "\n".join(lines) + "\n"

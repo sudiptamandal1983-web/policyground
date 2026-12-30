@@ -73,3 +73,12 @@ def test_real_golden_refs_exist_in_real_corpus():
     missing = [(it.id, r) for it in load_golden(root / "data" / "golden" / "golden_real_v0.jsonl")
                for r in it.gold_refs if r not in refs]
     assert not missing, f"gold_refs not found in corpus_real: {missing}"
+
+
+def test_informed_decline_patterns():
+    from policyground.eval.metrics import informed_decline
+
+    assert informed_decline("The EBA guidelines do not specify a numerical maximum LTV.")
+    assert informed_decline("The sources specify no number of arrears days.")
+    assert informed_decline("The sources set no exact maximum number of offers.")
+    assert not informed_decline("The consumer may withdraw within 14 calendar days.")
