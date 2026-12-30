@@ -49,6 +49,11 @@ class LLM(Protocol):
     def generate(self, question: str, context: list[Chunk]) -> str: ...
 
 
+# The SDK default waits up to 10 minutes per request. A hung call (laptop asleep, network blip)
+# should fail fast and go to with_retry, which owns retries; the SDK's own retries are off.
+REQUEST_TIMEOUT_S = 60.0
+
+
 def _token_provider():
     from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
@@ -70,15 +75,18 @@ def azure_client(settings: Settings):
         base = settings.azure_openai_endpoint.rstrip("/")
         if not base.endswith("/openai/v1"):
             base += "/openai/v1"
-        return OpenAI(base_url=base + "/", api_key=key or _token_provider())
+        return OpenAI(base_url=base + "/", api_key=key or _token_provider(),
+                      timeout=REQUEST_TIMEOUT_S, max_retries=0)
     from openai import AzureOpenAI
 
     if key:
         return AzureOpenAI(azure_endpoint=settings.azure_openai_endpoint, api_key=key,
-                           api_version=settings.azure_openai_api_version)
+                           api_version=settings.azure_openai_api_version,
+                           timeout=REQUEST_TIMEOUT_S, max_retries=0)
     return AzureOpenAI(azure_endpoint=settings.azure_openai_endpoint,
                        azure_ad_token_provider=_token_provider(),
-                       api_version=settings.azure_openai_api_version)
+                       api_version=settings.azure_openai_api_version,
+                       timeout=REQUEST_TIMEOUT_S, max_retries=0)
 
 
 _CLASSIC = re.compile(r"^(gpt-35|gpt-3\.5|gpt-4)", re.I)

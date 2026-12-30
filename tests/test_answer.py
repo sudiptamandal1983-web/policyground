@@ -83,3 +83,11 @@ def test_prompt_versions_registered():
 
     assert set(PROMPTS) == {"answer-v1", "answer-v2"}
     assert "ABSTAIN" in PROMPTS["answer-v2"] and "assumes" in PROMPTS["answer-v2"]
+
+
+def test_client_fails_fast():
+    from policyground.config import Settings
+    from policyground.llm import REQUEST_TIMEOUT_S, azure_client
+
+    c = azure_client(Settings(azure_openai_endpoint="https://x.services.ai.azure.com", azure_openai_api_key="k"))
+    assert c.timeout == REQUEST_TIMEOUT_S and c.max_retries == 0
