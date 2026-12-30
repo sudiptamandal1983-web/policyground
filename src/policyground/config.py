@@ -28,6 +28,7 @@ class Settings:
     explanatory: str = "filter"      # keep | filter | downweight (see Retriever)
     corpus_dir: Path = ROOT / "data" / "corpus"
     golden_dir: Path = ROOT / "data" / "golden"
+    cache_dir: Path | None = ROOT / ".cache" / "embeddings"   # None disables the cache
 
     azure_openai_endpoint: str = ""
     azure_openai_api_version: str = "v1"
@@ -47,6 +48,8 @@ class Settings:
         return cls(
             mode=e("PG_MODE", "offline"),
             corpus_dir=ROOT / e("PG_CORPUS_DIR", "data/corpus"),  # relative to the repo root
+            # PG_CACHE_DIR= (empty) turns the embedding cache off
+            cache_dir=(ROOT / e("PG_CACHE_DIR", ".cache/embeddings")) if e("PG_CACHE_DIR", "x") else None,
             top_k=int(e("PG_TOP_K", "8")),
             abstain_threshold=float(e("PG_ABSTAIN_THRESHOLD", "0.40")),
             explanatory=e("PG_EXPLANATORY", "filter"),

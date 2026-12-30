@@ -114,3 +114,16 @@ One entry per experiment. Keep it short and honest.
 - Parser bug: the model put two ids in one bracket ([a; b]) and both were dropped as invalid,
   which lowered citation precision. Fixed with `split_citations`.
 - 10.5 s p95 latency is too slow for a chat tool; reasoning effort "low" is the next thing to test.
+
+## 2026-12-30 — Rate limits and an embedding cache
+
+- With the SDK's own retries switched off (to stop 10-minute hangs), the embedding call hit the
+  50K tokens-per-minute quota and our backoff gave up after a few seconds, while Azure asked for
+  54 seconds. `with_retry` now waits for the server's Retry-After instead of guessing.
+- Every eval run was re-embedding the whole corpus. Embeddings are now cached on disk by
+  deployment and text hash (`.cache/embeddings`, gitignored), so only new or changed chunks are
+  sent. Runs start in seconds and the quota goes to the questions.
+- Same model, same prompt, two runs: correct 0.898 both times, but different questions failed
+  (r-f23 one run, r-c01 the other). GPT-5/6 models take no temperature=0, so single runs of a
+  prompt comparison are noisy; compare across repeats or only trust differences beyond the
+  bootstrap interval.

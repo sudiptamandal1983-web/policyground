@@ -91,3 +91,44 @@ def test_client_fails_fast():
 
     c = azure_client(Settings(azure_openai_endpoint="https://x.services.ai.azure.com", azure_openai_api_key="k"))
     assert c.timeout == REQUEST_TIMEOUT_S and c.max_retries == 0
+
+
+def test_retry_honours_retry_after():
+    from policyground.resilience import with_retry
+
+    class Resp:
+        headers = {"retry-after": "7"}
+
+    class RateLimitError(Exception):
+        response = Resp()
+
+    calls, waits = [], []
+
+    def fn():
+        calls.append(1)
+        if len(calls) < 3:
+            raise RateLimitError()
+        return "ok"
+
+    assert with_retry(fn, sleep=waits.append) == "ok"
+    assert all(7 <= w < 8 for w in waits) and len(waits) == 2
+
+
+def test_embedding_cache_skips_known_texts(tmp_path):
+    import numpy as np
+
+    from policyground.embeddings import AzureEmbedder, EmbeddingCache
+
+    class FakeEmb(AzureEmbedder):
+        def __init__(self, cache):
+            self.cache, self.batch_size, self.sent = cache, 64, []
+
+        def _call(self, texts):
+            self.sent.extend(texts)
+            return [[float(len(t)), 1.0] for t in texts]
+
+    e = FakeEmb(EmbeddingCache(tmp_path, "dep"))
+    a = e.embed(["alpha", "beta"])
+    b = e.embed(["beta", "gamma", "alpha"])
+    assert e.sent == ["alpha", "beta", "gamma"]
+    assert np.allclose(a[1], b[0]) and np.allclose(a[0], b[2])
