@@ -66,3 +66,20 @@ def test_v1_client_base_url():
     s2 = Settings(azure_openai_endpoint="https://x.services.ai.azure.com/openai/v1/",
                   azure_openai_api_key="k")
     assert str(azure_client(s2).base_url) == "https://x.services.ai.azure.com/openai/v1/"
+
+
+def test_split_citations_handles_grouped_ids():
+    from policyground.answer import split_citations
+
+    text, ids = split_citations("Rule applies. [doc@v1#a~0; doc@v1#b~1] Also [doc@v2#c, other@v1#d]")
+    assert ids == ["doc@v1#a~0", "doc@v1#b~1", "doc@v2#c", "other@v1#d"]
+    assert "[doc@v1#a~0][doc@v1#b~1]" in text
+    _, single = split_citations("Only one. [doc@v1#article-2-scope]")
+    assert single == ["doc@v1#article-2-scope"]
+
+
+def test_prompt_versions_registered():
+    from policyground.llm import PROMPTS
+
+    assert set(PROMPTS) == {"answer-v1", "answer-v2"}
+    assert "ABSTAIN" in PROMPTS["answer-v2"] and "assumes" in PROMPTS["answer-v2"]

@@ -24,6 +24,20 @@ REFUSAL = ("I can't answer this reliably from the sources available for {as_of}.
            "Please check with the Compliance team.")
 
 
+def split_citations(raw: str) -> tuple[str, list[str]]:
+    """Models sometimes put several ids in one bracket: [a; b] or [a, b].
+    Rewrite those as [a][b] and return the text plus the unique ids in order."""
+    ids: list[str] = []
+
+    def fix(m: re.Match) -> str:
+        parts = [p.strip() for p in re.split(r"[;,]\s*(?=[^;,\s]+#)", m.group(1)) if p.strip()]
+        ids.extend(parts)
+        return "".join(f"[{p}]" for p in parts)
+
+    text = CITE.sub(fix, raw)
+    return text, list(dict.fromkeys(ids))
+
+
 class Assistant:
     def __init__(self, retriever: Retriever, llm: LLM, top_k: int = 8,
                  abstain_threshold: float = 0.30):
@@ -50,7 +64,7 @@ class Assistant:
         context: list[Chunk] = [h.chunk for h in hits]
         raw = self.llm.generate(clean, context)
         by_id = {c.chunk_id: c for c in context}
-        cited = list(dict.fromkeys(CITE.findall(raw)))
+        raw, cited = split_citations(raw)
         valid = [cid for cid in cited if cid in by_id]
         invalid = [cid for cid in cited if cid not in by_id]
 

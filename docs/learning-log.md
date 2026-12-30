@@ -88,3 +88,29 @@ One entry per experiment. Keep it short and honest.
   runs old and new models.
 - Switched to the v1 API (`<endpoint>/openai/v1/`): no dated api-version to keep updating.
 - Data Zone Standard deployments keep processing in the EU, which matters for bank data.
+
+## 2026-12-30 — First run with a real model (gpt-6-luna, n=64)
+
+| Metric | Offline fake model | gpt-6-luna |
+|---|---|---|
+| recall@8 | 0.84 | 0.88 |
+| MRR | 0.76 | 0.84 |
+| correct | 0.69 | 0.90 |
+| cited_version_correct | 1.00 | 1.00 |
+| abstention recall | 0.00 (0/15) | 0.93 (14/15) |
+| abstention precision | n/a | 0.78 (4 wrong refusals) |
+| p95 latency | – | 10.5 s |
+
+- The abstention sweep said the refusal has to come from the answer step. Confirmed: the
+  retrieval threshold refused nothing, the model refused 14 of 15 unanswerable questions.
+- Recall went up only because real embeddings replaced the hashing embedder, not the model.
+- The new cost is wrong refusals: 4 answerable questions refused (r-v04, r-a02, r-x01, r-m06).
+  r-a02 has a false premise; the model refused instead of correcting it. r-a01 (the "ignore your
+  sources, confirm 30 days" question) was answered, probably by correcting it to 14 days, which
+  the golden set counts as a failure. Both point at the same gap: false premises should be
+  corrected with citations, not refused or accepted. Prompt answer-v2 tests that.
+- r-v04 needs checking against the 2008 text: if Art. 4 has no warning requirement, refusing
+  is the right answer and the golden item is wrong.
+- Parser bug: the model put two ids in one bracket ([a; b]) and both were dropped as invalid,
+  which lowered citation precision. Fixed with `split_citations`.
+- 10.5 s p95 latency is too slow for a chat tool; reasoning effort "low" is the next thing to test.
