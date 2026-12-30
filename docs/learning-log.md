@@ -150,3 +150,30 @@ shows how many declines were of each kind, and failures now show the question an
 so this check doesn't need a separate script next time.
 
 Lesson: before tuning a prompt against a metric, read the answers the metric calls failures.
+
+## 2026-12-30 — Fair comparison after fixing the scoring: the prompt change did nothing measurable
+
+Both prompts rerun under the corrected scoring (gpt-6-luna, n=64, one run each):
+
+| Metric | answer-v1 | answer-v2 |
+|---|---|---|
+| correct | 0.940 | 0.940 |
+| unanswerables declined | 14/14 | 14/14 |
+| wrong refusals | 3 | 2 |
+| citation precision | 0.871 | 0.815 |
+
+Every difference sits inside the bootstrap intervals. The jump I nearly reported (0.898 → 0.939)
+came from scoring artefacts, not from the prompt. v1 stays the default.
+
+What the failures are now:
+- r-x01 (compare 2008 and 2023 database rules) and r-m06 (EBA model governance vs Art. 18
+  rights) are refused in every run. Both need two documents at once. For r-m06 retrieval returns
+  definitions and proportionality sections, not 4.3.4 or Art. 18; r-x01 can't see the 2008
+  version under as-of filtering. Retrieval problems, not prompt problems: next is per-document
+  retrieval or query decomposition for multi-document questions.
+- r-c01 (v2) answered correctly but wrote "human-intervention" with a hyphen, and must_include
+  wanted "human intervention". `_norm` now treats a hyphen between letters as a space.
+- String matching keeps producing false failures. `--judge` (make eval-judge) grades answers with
+  gpt-6-sol: faithfulness to the cited sources, and coverage of each item's rubric. Next step for
+  the judge itself: label about 40 answers by hand and check agreement (Cohen's kappa) before
+  trusting its numbers.

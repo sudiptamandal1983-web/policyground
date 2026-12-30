@@ -12,11 +12,13 @@ _THOUSANDS = re.compile(r"(?<=\d)[ ,.\u00a0](?=\d{3}\b)")
 
 
 def _norm(text: str) -> str:
-    """Lower-case, drop thousands separators and the space before '%'.
+    """Lower-case, hyphens between letters to spaces, drop thousands separators and the space
+    before '%'.
 
     So 'EUR 75 000', '75,000' and '75000' all match, and so do '1 %' and '1%'.
     """
-    return re.sub(r"\s+%", "%", _THOUSANDS.sub("", text.lower()))
+    text = re.sub(r"(?<=[a-z])[-\u2010\u2011](?=[a-z])", " ", text.lower())  # human-intervention
+    return re.sub(r"\s+%", "%", _THOUSANDS.sub("", text))
 
 
 # "The sources set no such number" is the right reply to many unanswerable questions: it refuses
@@ -51,6 +53,8 @@ class ItemScore:
     correct: float | None                 # answerable only (0 if abstained)
     leak: int                             # restricted content shown to a user without access
     latency_ms: float
+    faithfulness: float | None = None     # LLM judge (--judge): 1 supported, 0.5 partial, 0 not
+    rubric_coverage: float | None = None  # LLM judge: share of rubric points covered
 
     def as_dict(self) -> dict:
         return asdict(self)

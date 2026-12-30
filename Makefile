@@ -1,4 +1,4 @@
-.PHONY: install test eval compare sweep serve docker preview eval-real
+.PHONY: install test eval compare sweep serve docker preview eval-real eval-judge
 
 install:
 	pip install -e ".[dev]"
@@ -28,3 +28,6 @@ preview:
 
 eval-real:
 	PG_CORPUS_DIR=data/corpus_real python -m policyground.eval.runner --golden data/golden/golden_real_v0.jsonl --no-gate
+
+eval-judge:
+	PG_CORPUS_DIR=data/corpus_real python -m policyground.eval.runner --golden data/golden/golden_real_v0.jsonl --no-gate --judge

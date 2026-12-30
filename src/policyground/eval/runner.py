@@ -31,7 +31,7 @@ THRESHOLDS = ROOT / "eval_thresholds.yaml"
 REPORTS = ROOT / "reports"
 
 MEAN_METRICS = ["recall_at_k", "mrr", "retrieved_in_force", "cited_version_correct",
-                "citation_precision", "correct"]
+                "citation_precision", "correct", "faithfulness", "rubric_coverage"]
 
 
 def run(assistant: Assistant, items: list[GoldenItem]) -> tuple[list[ItemScore], list]:
@@ -43,9 +43,28 @@ def run(assistant: Assistant, items: list[GoldenItem]) -> tuple[list[ItemScore],
     return scores, answers
 
 
+def judge_all(settings: Settings, items: list[GoldenItem], scores: list[ItemScore],
+              answers: list) -> tuple[list[dict], str]:
+    """Grade every answered item with the judge deployment; fills faithfulness/rubric_coverage."""
+    from policyground.eval.judge import FaithfulnessJudge, faithfulness_score, rubric_score
+
+    judge = FaithfulnessJudge(settings)
+    out = []
+    for it, s, a in zip(items, scores, answers, strict=True):
+        if a.abstained:
+            continue
+        j = judge.judge(a, question=it.question, rubric=it.rubric)
+        s.faithfulness = faithfulness_score(j)
+        s.rubric_coverage = rubric_score(j, len(it.rubric))
+        out.append({"id": it.id, **j})
+    return out, judge.judge_id
+
+
 def summarise(scores: list[ItemScore]) -> dict:
     out: dict = {}
     for m in MEAN_METRICS:
+        if all(getattr(s, m) is None for s in scores) and m in ("faithfulness", "rubric_coverage"):
+            continue
         mean, lo, hi = mean_ci([getattr(s, m) for s in scores])
         out[m] = {"value": mean, "ci95": [lo, hi],
                   "n": sum(getattr(s, m) is not None for s in scores)}
@@ -135,6 +154,9 @@ def markdown(meta: dict, summary: dict, by_cat: dict, fails: list[dict], breache
                   f"  - Q: {f['question']}", f"  - A: {f['answer']}"]
     if not fails:
         lines.append("None.")
+    if "faithfulness" in summary:
+        lines += ["", "Judge: faithfulness = cited sources support every claim (1), partly (0.5), not (0); "
+                  "rubric_coverage = share of rubric points the answer covers."]
     lines += ["", "## Release gate", ""]
     lines += [f"- FAIL {b}" for b in breaches] or ["PASS"]
     return "\n".join(lines) + "\n"
@@ -193,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--no-gate", action="store_true")
     ap.add_argument("--mlflow", action="store_true", help="log the run to MLflow")
+    ap.add_argument("--judge", action="store_true",
+                    help="Azure mode: grade answers with the judge deployment (faithfulness, rubric)")
     args = ap.parse_args(argv)
 
     settings = Settings.from_env()
@@ -215,6 +239,12 @@ def main(argv: list[str] | None = None) -> int:
     assistant = build_assistant(settings, chunking=args.chunking, retrieval_mode=args.retrieval,
                                 use_as_of=not args.no_as_of)
     scores, answers = run(assistant, items)
+    judgements, judge_id = [], None
+    if args.judge:
+        if settings.mode != "azure":
+            ap.error("--judge needs PG_MODE=azure")
+        judgements, judge_id = judge_all(settings, items, scores, answers)
+        config["judge"] = judge_id
     summary = summarise(scores)
     by_cat = slices(scores)
     fails = failures(items, scores, answers)
@@ -225,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
             "model": assistant.llm.model_id, "golden": args.golden.name,
             "golden_hash": fingerprint(args.golden), "n": len(items), "config": config}
     report = {"meta": meta, "summary": summary, "by_category": by_cat, "failures": fails,
-              "items": [s.as_dict() for s in scores], "gate_breaches": breaches}
+              "items": [s.as_dict() for s in scores], "judgements": judgements,
+              "gate_breaches": breaches}
     (REPORTS / "eval_report.json").write_text(json.dumps(report, indent=2, default=str))
     md = markdown(meta, summary, by_cat, fails, breaches)
     (REPORTS / "eval_report.md").write_text(md)

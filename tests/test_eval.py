@@ -82,3 +82,43 @@ def test_informed_decline_patterns():
     assert informed_decline("The sources specify no number of arrears days.")
     assert informed_decline("The sources set no exact maximum number of offers.")
     assert not informed_decline("The consumer may withdraw within 14 calendar days.")
+
+
+def test_parse_judgement_and_scores():
+    from policyground.eval.judge import faithfulness_score, parse_judgement, rubric_score
+
+    j = parse_judgement('{"verdict": "partially_supported", "unsupported_claims": ["x"], '
+                        '"rubric_met": [true, false, true]}', 3)
+    assert faithfulness_score(j) == 0.5 and abs(rubric_score(j, 3) - 2 / 3) < 1e-9
+    bad = parse_judgement("not json", 2)
+    assert bad["verdict"] == "judge_error" and faithfulness_score(bad) is None
+    assert rubric_score(bad, 2) is None
+
+
+def test_norm_hyphen_matches_space():
+    from policyground.eval.metrics import _norm
+
+    assert _norm("human intervention") in _norm("CCD grants human-intervention rights")
+
+
+def test_judge_all_fills_scores(monkeypatch, assistant):
+    from policyground.eval import judge as judge_mod
+    from policyground.eval import runner
+    from policyground.eval.dataset import load_golden
+
+    class FakeJudge:
+        judge_id = "fake-judge"
+
+        def __init__(self, settings):
+            pass
+
+        def judge(self, ans, question="", rubric=None):
+            return {"verdict": "supported", "unsupported_claims": [], "rubric_met": [True] * len(rubric or [])}
+
+    monkeypatch.setattr(judge_mod, "FaithfulnessJudge", FakeJudge)
+    items = load_golden(runner.DEFAULT_GOLDEN)[:6]
+    scores, answers = runner.run(assistant, items)
+    judgements, jid = runner.judge_all(None, items, scores, answers)
+    assert jid == "fake-judge"
+    assert all(s.faithfulness == 1.0 for s, a in zip(scores, answers, strict=True) if not a.abstained)
+    assert "faithfulness" in runner.summarise(scores)
