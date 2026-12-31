@@ -5,7 +5,7 @@
 {"id": "r-f07", "answer_sha": "ed7c5aa375d1", "label": "supported", "note": ""}
 {"id": "r-f25", "answer_sha": "ab3f57d7edb7", "label": "supported", "note": ""}
 {"id": "r-f08", "answer_sha": "f96f95b7734d", "label": "supported", "note": ""}
-{"id": "r-f10", "answer_sha": "a73e44cc1f26", "label": "supported", "note": ""}
+{"id": "r-f10", "answer_sha": "a73e44cc1f26", "label": "partially_supported", "note": "adjudicated 2026-12-31: source says collateral 'should not' be predominant; answer says 'cannot'", "previous_label": "supported"}
 {"id": "r-f16", "answer_sha": "26a841facc40", "label": "partially_supported", "note": ""}
 {"id": "r-f21", "answer_sha": "7aa95a235aa5", "label": "partially_supported", "note": ""}
 {"id": "r-v11", "answer_sha": "13a21047ccaa", "label": "supported", "note": ""}
@@ -13,7 +13,7 @@
 {"id": "r-a03", "answer_sha": "dbafcc029331", "label": "supported", "note": ""}
 {"id": "r-f05", "answer_sha": "8be77750885d", "label": "supported", "note": ""}
 {"id": "r-f01", "answer_sha": "49be757fe7ca", "label": "supported", "note": ""}
-{"id": "r-m04", "answer_sha": "e7503e4724d0", "label": "supported", "note": ""}
+{"id": "r-m04", "answer_sha": "e7503e4724d0", "label": "partially_supported", "note": "adjudicated 2026-12-31: answer says document limitations/outputs; source only requires understanding them", "previous_label": "supported"}
 {"id": "r-f13", "answer_sha": "3d7d1d7c7a72", "label": "supported", "note": ""}
 {"id": "r-m01", "answer_sha": "a950a3d1c63f", "label": "supported", "note": ""}
 {"id": "r-f24", "answer_sha": "6200fc78654c", "label": "supported", "note": ""}
@@ -28,7 +28,7 @@
 {"id": "r-f11", "answer_sha": "25c38f1b6db4", "label": "supported", "note": ""}
 {"id": "r-f15", "answer_sha": "a034a1e4adc2", "label": "supported", "note": ""}
 {"id": "r-f04", "answer_sha": "57527c4d9c95", "label": "supported", "note": ""}
-{"id": "r-f23", "answer_sha": "867fd3356969", "label": "supported", "note": ""}
+{"id": "r-f23", "answer_sha": "867fd3356969", "label": "partially_supported", "note": "adjudicated 2026-12-31: dropped scope 'account recording both payment transactions and drawdowns'", "previous_label": "supported"}
 {"id": "r-v07", "answer_sha": "deaa9a238f91", "label": "partially_supported", "note": ""}
 {"id": "r-a02", "answer_sha": "7d8e7b6399fb", "label": "supported", "note": ""}
 {"id": "r-f02", "answer_sha": "107f12b15298", "label": "supported", "note": ""}

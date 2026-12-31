@@ -212,3 +212,17 @@ stated as "cannot" (r-f10), "document" where the source says "understand" (r-m04
 account-charges rule whose scope was dropped (r-f23). Two lessons: a judge rule needs the same
 care as a labelling rule (v4: a missing condition only counts if it matters for the question
 asked), and human labels need adjudication too. Next: judge self-consistency, then fresh labels.
+
+## 2026-12-31 — Judge v4, self-consistency, and adjudicating three labels
+
+- Judge v4: agreement 0.78, kappa 0.38; it caught 5 of 8 answers I had marked partly supported
+  (v2: 3 of 8).
+- Judge self-consistency: v2 grading the same 40 answers twice gave the same verdict 37 times
+  (0.93, kappa 0.73). That is the ceiling for agreement with a person; kappa differences of a few
+  hundredths between judge prompts are noise.
+- Adjudication: I re-read the three answers v3/v4 flagged that I had labelled supported, against
+  the sources, and changed all three to partly supported (r-f10 "should not" stated as "cannot";
+  r-m04 "document" where the source says "understand"; r-f23 dropped account scope). The old label
+  is kept in `previous_label`. These were my labelling errors, and the judge found them.
+- Caveat: relabelling after seeing judge output leans the labels towards the judge. The choice
+  between v2 and v4 is made on about 20 fresh labels from a new run, not on these 40.
