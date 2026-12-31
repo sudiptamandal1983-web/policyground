@@ -3,12 +3,16 @@
 Compares data/golden/human_labels.jsonl with the judge's verdicts in reports/eval_report.json,
 matching on question id and answer hash, so a label only counts for the exact answer you read.
 
+With very unbalanced labels (most answers supported), kappa stays low even when raw agreement
+is high, because agreeing by chance is easy. Read both, and read the disagreements.
+
 Rough guide: kappa above 0.6 is substantial agreement; below 0.4 the judge's numbers shouldn't
 be reported without fixing its prompt first.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import Counter
@@ -21,9 +25,13 @@ from policyground.eval.stats import cohen_kappa  # noqa: E402
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--judgements", type=Path, default=ROOT / "reports/eval_report.json",
+                    help="eval_report.json (default) or a rejudge_*.json file")
+    args = ap.parse_args()
     labels = {(x["id"], x["answer_sha"]): x for x in
               map(json.loads, (ROOT / "data/golden/human_labels.jsonl").read_text().splitlines())}
-    report = json.loads((ROOT / "reports/eval_report.json").read_text())
+    report = json.loads(args.judgements.read_text())
     judged = {(j["id"], j.get("answer_sha")): j for j in report.get("judgements", [])}
     pairs = [(labels[k]["label"], judged[k]["verdict"], k[0], labels[k].get("note", ""))
              for k in labels if k in judged]

@@ -185,3 +185,22 @@ rubric coverage 0.84 [0.77, 0.90], against `correct` (string match) 0.94. Answer
 grounded, but they cover about five in six of the expected points: the string check was
 overstating completeness. Not reportable yet: the judge hasn't been checked against human labels.
 Added `make label` and `make agreement` for that.
+
+## 2026-12-31 — Checking the judge against 40 human labels
+
+40 answers labelled by hand (supported / partly / unsupported) against judge v2 (gpt-6-sol):
+raw agreement 0.82, Cohen's kappa 0.36. Kappa is low partly because most answers are supported,
+so chance agreement is high, but the disagreements point one way: of 8 answers I marked partly
+supported, the judge called 5 fully supported. All were claims whose words are in the source but
+whose condition or scope was dropped, e.g. a verification step from EBA 5.2.2 (loans for
+residential immovable property) presented as applying to all consumer lending.
+
+So judge v2 is too lenient, and the 0.95 faithfulness from the judged run is optimistic. Not to
+be reported.
+
+Labelling rule used, now written into judge prompt v3: rewording that keeps the meaning is
+supported; a dropped condition, scope limit or exception is partly supported; omissions are a
+completeness question for the rubric, not faithfulness.
+
+Caveat: tuning the judge prompt on the same 40 labels it is then scored on flatters it. v3 gets a
+fresh set of about 20 labels from a new run before its numbers are used.

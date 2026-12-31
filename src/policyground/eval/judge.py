@@ -13,8 +13,7 @@ from policyground.llm import azure_client, chat_params
 from policyground.models import Answer
 from policyground.resilience import with_retry
 
-JUDGE_VERSION = "faithfulness-rubric-v2"
-JUDGE_PROMPT = """You grade one answer from a lending-rules assistant. You see the question, the
+JUDGE_PROMPT_V2 = """You grade one answer from a lending-rules assistant. You see the question, the
 sources the answer cited, the answer, and optionally a rubric of points a full answer covers.
 
 1. Faithfulness: is every claim in the answer stated by a cited source? Ignore style. Do not use
@@ -28,31 +27,56 @@ Return JSON only:
  "unsupported_claims": ["..."],
  "rubric_met": [true, false, ...]}   (same length and order as the rubric; [] if no rubric)"""
 
+# v3: after checking v2 against 40 human labels (kappa 0.36), v2 was too lenient. Five of eight
+# answers a person marked partly supported, v2 called supported: claims whose wording is in the
+# source but whose condition or scope was dropped. v3 states the line explicitly.
+JUDGE_PROMPT_V3 = JUDGE_PROMPT_V2.replace(
+    "2. Rubric:",
+    """   Be strict about conditions and scope. A claim is only partially supported if it drops a
+   condition, scope limit or exception that the source attaches to it, for example:
+   - a rule the source gives for one type of loan (e.g. loans for residential immovable property)
+     presented as applying to all loans;
+   - "may" turned into "must", "where necessary" or "where appropriate" left out, or an
+     exception omitted;
+   - a figure, deadline or threshold that is not in the source.
+   Rewording that keeps the meaning is supported, including naming the party that in practice
+   carries a duty. Leaving things out is not a faithfulness problem (the rubric measures that).
+2. Rubric:""")
+
+JUDGE_PROMPTS = {"faithfulness-rubric-v2": JUDGE_PROMPT_V2, "faithfulness-rubric-v3": JUDGE_PROMPT_V3}
+JUDGE_VERSION = "faithfulness-rubric-v2"
+JUDGE_PROMPT = JUDGE_PROMPT_V2
+
 VERDICT_SCORE = {"supported": 1.0, "partially_supported": 0.5, "unsupported": 0.0}
 
 
 class FaithfulnessJudge:
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, prompt_version: str | None = None):
         self.client = azure_client(settings)
         # A separate, stronger deployment grades the answers; a model grading itself misses
         # its own mistakes. Falls back to the chat deployment if none is set.
         self.deployment = settings.judge_deployment or settings.chat_deployment
         self.params = chat_params(self.deployment, 600, settings.reasoning_effort)
-        self.judge_id = f"azure:{self.deployment}:{JUDGE_VERSION}"
+        self.prompt_version = prompt_version or settings.judge_prompt
+        self.prompt = JUDGE_PROMPTS[self.prompt_version]
+        self.judge_id = f"azure:{self.deployment}:{self.prompt_version}"
 
     def judge(self, ans: Answer, question: str = "", rubric: list[str] | None = None) -> dict:
         if ans.abstained:
             return {"verdict": "n/a", "unsupported_claims": [], "rubric_met": []}
-        rubric = rubric or []
         cited = {c.chunk_id for c in ans.citations}
-        sources = "\n\n".join(f"[{r.chunk.chunk_id}]\n{r.chunk.text}" for r in ans.retrieved
-                              if r.chunk.chunk_id in cited)
+        sources = [(r.chunk.chunk_id, r.chunk.text) for r in ans.retrieved if r.chunk.chunk_id in cited]
+        return self.judge_texts(question, sources, ans.text, rubric or [])
+
+    def judge_texts(self, question: str, sources: list[tuple[str, str]], answer: str,
+                    rubric: list[str]) -> dict:
+        """Grade from plain text, so saved answers can be re-judged without regenerating them."""
+        src = "\n\n".join(f"[{cid}]\n{text}" for cid, text in sources)
         points = "\n".join(f"{i + 1}. {p}" for i, p in enumerate(rubric)) or "(none)"
-        user = (f"Question:\n{question}\n\nSources:\n{sources}\n\nAnswer:\n{ans.text}"
-                f"\n\nRubric:\n{points}")
+        user = f"Question:\n{question}\n\nSources:\n{src}\n\nAnswer:\n{answer}\n\nRubric:\n{points}"
         resp = with_retry(lambda: self.client.chat.completions.create(
             model=self.deployment, **self.params, response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": JUDGE_PROMPT},
+            messages=[{"role": "system", "content": self.prompt},
                       {"role": "user", "content": user}]))
         return parse_judgement(resp.choices[0].message.content or "{}", len(rubric))
 

@@ -37,6 +37,7 @@ class Settings:
     judge_deployment: str = "gpt-6-sol"
     reasoning_effort: str = ""       # e.g. low; empty = model default
     prompt_version: str = "answer-v1"
+    judge_prompt: str = "faithfulness-rubric-v2"
     embedding_deployment: str = "text-embedding-3-small"
     azure_search_endpoint: str = ""
     azure_search_index: str = "policyground-v1"
@@ -60,6 +61,7 @@ class Settings:
             judge_deployment=e("AZURE_OPENAI_JUDGE_DEPLOYMENT", "gpt-6-sol"),
             reasoning_effort=e("PG_REASONING_EFFORT", ""),
             prompt_version=e("PG_PROMPT", "answer-v1"),
+            judge_prompt=e("PG_JUDGE_PROMPT", "faithfulness-rubric-v2"),
             embedding_deployment=e("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
             azure_search_endpoint=e("AZURE_SEARCH_ENDPOINT", ""),
             azure_search_index=e("AZURE_SEARCH_INDEX", "policyground-v1"),

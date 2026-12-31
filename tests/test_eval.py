@@ -133,3 +133,10 @@ def test_answer_records_carry_what_labelling_needs(assistant):
     rows = runner.answer_records(items, answers)
     assert {"id", "question", "answer", "answer_sha", "sources", "abstained"} <= set(rows[0])
     assert rows[0]["answer_sha"] == runner.answer_sha(answers[0].text)
+
+
+def test_judge_prompts_registered():
+    from policyground.eval.judge import JUDGE_PROMPTS
+
+    v3 = JUDGE_PROMPTS["faithfulness-rubric-v3"]
+    assert "condition" in v3 and "rubric_met" in v3 and "residential immovable property" in v3
