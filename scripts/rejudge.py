@@ -25,6 +25,7 @@ from policyground.eval.judge import JUDGE_PROMPTS, FaithfulnessJudge  # noqa: E4
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", required=True, choices=sorted(JUDGE_PROMPTS))
+    ap.add_argument("--tag", default="", help="suffix for the output file, e.g. run2 for a repeat run")
     ap.add_argument("--all", action="store_true", help="judge every answered item, not only labelled ones")
     args = ap.parse_args()
 
@@ -45,7 +46,8 @@ def main() -> None:
                               r["answer"], r.get("rubric") or [])
         out.append({"id": r["id"], "answer_sha": r["answer_sha"], **j})
         print(f"{i}/{len(rows)} {r['id']}: {j['verdict']}")
-    path = ROOT / "reports" / f"rejudge_{args.prompt}.json"
+    suffix = f"_{args.tag}" if args.tag else ""
+    path = ROOT / "reports" / f"rejudge_{args.prompt}{suffix}.json"
     path.write_text(json.dumps({"meta": {"config": {"judge": judge.judge_id}}, "judgements": out}, indent=2))
     print(f"\nSaved {path.relative_to(ROOT)}")
 

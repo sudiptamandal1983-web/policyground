@@ -204,3 +204,11 @@ completeness question for the rubric, not faithfulness.
 
 Caveat: tuning the judge prompt on the same 40 labels it is then scored on flatters it. v3 gets a
 fresh set of about 20 labels from a new run before its numbers are used.
+
+Judge v3 overcorrected: raw agreement 0.62, kappa 0.12. Its reasons showed why: 8 of its 11 new
+"partly supported" calls were pedantic (a rare linked-credit exception missing from "14 days", a
+dropped "where relevant"), 3 looked like real catches I had labelled supported: "should not"
+stated as "cannot" (r-f10), "document" where the source says "understand" (r-m04), and an
+account-charges rule whose scope was dropped (r-f23). Two lessons: a judge rule needs the same
+care as a labelling rule (v4: a missing condition only counts if it matters for the question
+asked), and human labels need adjudication too. Next: judge self-consistency, then fresh labels.

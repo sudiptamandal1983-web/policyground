@@ -43,7 +43,27 @@ JUDGE_PROMPT_V3 = JUDGE_PROMPT_V2.replace(
    carries a duty. Leaving things out is not a faithfulness problem (the rubric measures that).
 2. Rubric:""")
 
-JUDGE_PROMPTS = {"faithfulness-rubric-v2": JUDGE_PROMPT_V2, "faithfulness-rubric-v3": JUDGE_PROMPT_V3}
+# v4: v3 overcorrected (kappa 0.12): it flagged every exception anywhere in the article, e.g.
+# "14 days" without a rare linked-credit exception the question never raised. v4 keeps the strict
+# reading of wording and scope, but counts a missing condition only if it matters for the
+# situation the question asks about.
+JUDGE_PROMPT_V4 = JUDGE_PROMPT_V2.replace(
+    "2. Rubric:",
+    """   Count a claim as only partially supported when:
+   - it is stronger than the source: "should" or "may" stated as "must", "cannot" or "always";
+   - it claims something the source does not say (e.g. "document X" where the source only
+     requires understanding X);
+   - it drops a condition, scope limit or exception that matters FOR THE SITUATION IN THE
+     QUESTION, e.g. a rule the source limits to one type of loan or account presented as
+     applying to all of them.
+   Do NOT count: exceptions or edge cases the question does not raise; dropped qualifiers like
+   "where relevant" that do not change the answer to the question; rewording that keeps the
+   meaning, including naming the party that in practice carries a duty. Leaving things out is not
+   a faithfulness problem (the rubric measures that).
+2. Rubric:""")
+
+JUDGE_PROMPTS = {"faithfulness-rubric-v2": JUDGE_PROMPT_V2, "faithfulness-rubric-v3": JUDGE_PROMPT_V3,
+                 "faithfulness-rubric-v4": JUDGE_PROMPT_V4}
 JUDGE_VERSION = "faithfulness-rubric-v2"
 JUDGE_PROMPT = JUDGE_PROMPT_V2
 

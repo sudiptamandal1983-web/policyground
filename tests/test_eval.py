@@ -140,3 +140,10 @@ def test_judge_prompts_registered():
 
     v3 = JUDGE_PROMPTS["faithfulness-rubric-v3"]
     assert "condition" in v3 and "rubric_met" in v3 and "residential immovable property" in v3
+
+
+def test_judge_prompt_v4_registered():
+    from policyground.eval.judge import JUDGE_PROMPTS
+
+    v4 = JUDGE_PROMPTS["faithfulness-rubric-v4"]
+    assert "SITUATION IN THE" in v4 and "Do NOT count" in v4
